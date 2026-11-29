@@ -61,6 +61,9 @@ body{font-family:'Tajawal',sans-serif;background:#f6fbf8;color:#143622;overflow-
       </div>
     </div>
     <div class="flex items-center gap-2">
+      <button onclick="exportMenuTable()" class="flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-grass-50 hover:bg-grass-100 border border-grass-300 text-grass-800 text-xs sm:text-sm font-extrabold">
+        <i data-lucide="download" class="w-4 h-4"></i><span>تصدير جدول</span>
+      </button>
       <div class="flex items-center gap-2.5 bg-grass-50 border border-grass-300 px-3 py-1.5 rounded-xl">
         <div id="avatar" class="w-8 h-8 rounded-lg gg text-white flex items-center justify-center text-xs font-black">د</div>
         <span id="userName" class="text-xs font-black max-w-[140px] truncate"></span>
@@ -73,14 +76,45 @@ body{font-family:'Tajawal',sans-serif;background:#f6fbf8;color:#143622;overflow-
 
 <div class="flex-1 flex relative">
   <div id="backdrop" onclick="toggleSide()" class="fixed inset-0 z-30 bg-grass-950/40 hidden lg:hidden"></div>
+
+  <!-- القائمة الجانبية -->
   <aside id="side" class="fixed lg:sticky top-0 lg:top-[69px] right-0 z-40 h-screen lg:h-[calc(100vh-69px)] w-72 bg-white border-l border-grass-200/90 transition-transform duration-300 translate-x-full lg:translate-x-0 overflow-y-auto p-4 space-y-4">
     <button onclick="goHome()" id="navHome" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-sm font-extrabold">
-      <span class="flex items-center gap-2.5"><i data-lucide="layout-list" class="w-4 h-4"></i>أقسام المنيو</span><span id="navCount" class="text-xs">0</span>
+      <span class="flex items-center gap-2.5"><i data-lucide="layout-dashboard" class="w-4 h-4"></i>الرئيسية</span><span id="navCount" class="text-xs">0</span>
     </button>
-    <div><p class="text-[11px] font-bold text-grass-600 px-3 mb-2">الأقسام</p><nav id="sideCats" class="space-y-1.5"></nav></div>
+
+    <!-- مجلد الأقسام -->
+    <div class="bg-grass-50/70 rounded-2xl border border-grass-200/80 p-2 space-y-1.5">
+      <button onclick="toggleFolderCats()" class="w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-sm font-black text-grass-900 hover:bg-grass-100/80 transition">
+        <span class="flex items-center gap-2">
+          <i id="folderIcon" data-lucide="folder-open" class="w-4 h-4 text-grass-700"></i>
+          <span>مجلد الأقسام</span>
+        </span>
+        <i id="folderChevron" data-lucide="chevron-down" class="w-4 h-4 text-grass-600 transition-transform"></i>
+      </button>
+      <nav id="sideCats" class="space-y-1 pt-1"></nav>
+    </div>
+
+    <!-- الحسابات المفتوحة -->
+    <button onclick="openPage('accounts')" id="navAccounts" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-sm font-extrabold text-grass-900 hover:bg-grass-50 transition">
+      <span class="flex items-center gap-2.5"><i data-lucide="users" class="w-4 h-4 text-grass-700"></i>الحسابات المفتوحة</span>
+      <span id="openAccCount" class="text-xs px-2 py-0.5 rounded-full bg-grass-100 text-grass-800 font-black">1</span>
+    </button>
+
+    <!-- نسخ احتياطي واسترجاع التعديل -->
+    <button onclick="openPage('backup')" id="navBackup" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-sm font-extrabold text-grass-900 hover:bg-grass-50 transition">
+      <span class="flex items-center gap-2.5"><i data-lucide="history" class="w-4 h-4 text-grass-700"></i>نسخ احتياطي واسترجاع</span>
+    </button>
+
+    <!-- تصدير جدول -->
+    <button onclick="exportMenuTable()" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-sm font-extrabold bg-grass-100/70 hover:bg-grass-100 text-grass-900 border border-grass-200 transition">
+      <span class="flex items-center gap-2.5"><i data-lucide="file-spreadsheet" class="w-4 h-4 text-grass-700"></i>تصدير جدول المنيو</span>
+      <i data-lucide="download" class="w-4 h-4 text-grass-700"></i>
+    </button>
   </aside>
 
   <main class="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full space-y-6">
+    <!-- الإحصائيات العلوية -->
     <section class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
       <div class="glass rounded-2xl p-4 flex items-center justify-between"><div><p class="text-xs text-grass-700">إجمالي الأقسام</p><h3 id="sC" class="text-2xl font-black text-grass-900">0</h3></div><div class="w-11 h-11 rounded-2xl bg-grass-100 text-grass-700 flex items-center justify-center"><i data-lucide="layers" class="w-5 h-5"></i></div></div>
       <div class="glass rounded-2xl p-4 flex items-center justify-between"><div><p class="text-xs text-grass-700">إجمالي الأطباق</p><h3 id="sD" class="text-2xl font-black text-grass-900">0</h3></div><div class="w-11 h-11 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center"><i data-lucide="utensils" class="w-5 h-5"></i></div></div>
@@ -88,22 +122,51 @@ body{font-family:'Tajawal',sans-serif;background:#f6fbf8;color:#143622;overflow-
       <div class="glass rounded-2xl p-4 flex items-center justify-between"><div><p class="text-xs text-grass-700">أوشكت على الانتهاء</p><h3 id="sL" class="text-2xl font-black text-amber-600">0</h3></div><div class="w-11 h-11 rounded-2xl bg-amber-500/15 text-amber-600 flex items-center justify-center"><i data-lucide="package-minus" class="w-5 h-5"></i></div></div>
     </section>
 
-    <!-- الأقسام -->
-    <section id="home" class="space-y-4">
+    <!-- الواجهة الرئيسية -->
+    <section id="home" class="space-y-6">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 sm:p-5 rounded-3xl border border-grass-200/80">
         <div>
-          <h2 class="text-lg sm:text-xl font-black flex items-center gap-2"><span class="w-2.5 h-6 rounded-full gg inline-block"></span>أقسام منيو دايت فود (Diet Food)</h2>
+          <h2 class="text-lg sm:text-xl font-black flex items-center gap-2"><span class="w-2.5 h-6 rounded-full gg inline-block"></span>أقسام منيو دايت فود (3 × 4 — 12 قسماً)</h2>
           <p class="text-xs sm:text-sm text-grass-700/80 mt-0.5">اختر قسماً لعرض وإدارة الأطباق وعدد الحبات</p>
         </div>
         <div class="relative w-full sm:w-64"><i data-lucide="search" class="w-4 h-4 text-grass-500 absolute right-3.5 top-1/2 -translate-y-1/2"></i><input id="catSearch" oninput="renderCats()" placeholder="ابحث عن قسم..." class="inp pr-10"></div>
       </div>
-      <div id="catGrid" class="flex flex-col gap-3"></div>
+
+      <!-- 3 صفوف أفقية × 4 صفوف عمودية = 12 قسماً -->
+      <div id="catGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+
+      <!-- مجموعتان أسفل الأقسام: آخر التعديلات + الأطباق الأقرب انتهاء -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <!-- مجموعة آخر التعديلات -->
+        <div class="bg-white rounded-3xl border border-grass-200/90 p-5 space-y-4">
+          <div class="flex items-center justify-between border-b border-grass-100 pb-3">
+            <h3 class="text-base sm:text-lg font-black flex items-center gap-2 text-grass-950">
+              <i data-lucide="clock-3" class="w-5 h-5 text-grass-600"></i>
+              <span>آخر التعديلات</span>
+            </h3>
+            <span class="text-xs font-bold text-grass-700 bg-grass-50 px-2.5 py-1 rounded-xl border border-grass-200">مباشر</span>
+          </div>
+          <div id="recentEditsList" class="space-y-2.5 max-h-80 overflow-y-auto"></div>
+        </div>
+
+        <!-- مجموعة الأطباق الأقرب انتهاء -->
+        <div class="bg-white rounded-3xl border border-amber-200/90 p-5 space-y-4">
+          <div class="flex items-center justify-between border-b border-amber-100 pb-3">
+            <h3 class="text-base sm:text-lg font-black flex items-center gap-2 text-amber-900">
+              <i data-lucide="alert-circle" class="w-5 h-5 text-amber-600"></i>
+              <span>الأطباق الأقرب انتهاء</span>
+            </h3>
+            <span id="nearExpiryBadge" class="text-xs font-extrabold text-amber-700 bg-amber-50 px-2.5 py-1 rounded-xl border border-amber-200">0 طبق</span>
+          </div>
+          <div id="nearExpiryList" class="space-y-2.5 max-h-80 overflow-y-auto"></div>
+        </div>
+      </div>
     </section>
 
     <!-- أطباق القسم -->
     <section id="catView" class="hidden space-y-5">
       <div class="bg-white p-4 sm:p-5 rounded-3xl border border-grass-200 flex items-center gap-3">
-        <button onclick="goHome()" class="p-2.5 rounded-xl bg-grass-100 hover:bg-grass-200 text-grass-800 flex items-center gap-1.5 text-sm font-bold shrink-0"><i data-lucide="arrow-right" class="w-4 h-4"></i>الأقسام</button>
+        <button onclick="goHome()" class="p-2.5 rounded-xl bg-grass-100 hover:bg-grass-200 text-grass-800 flex items-center gap-1.5 text-sm font-bold shrink-0"><i data-lucide="arrow-right" class="w-4 h-4"></i>الرئيسية</button>
         <div class="h-8 w-px bg-grass-200"></div>
         <div><div class="flex items-center gap-2"><h2 id="catTitle" class="text-lg sm:text-2xl font-black"></h2><span id="catCount" class="text-xs font-bold text-grass-700"></span></div><p class="text-xs text-grass-600">إدارة الأطباق والأسعار وعدد الحبات</p></div>
       </div>
@@ -119,6 +182,43 @@ body{font-family:'Tajawal',sans-serif;background:#f6fbf8;color:#143622;overflow-
         <h3 class="text-lg font-extrabold">لا توجد أطباق مطابقة</h3>
         <p class="text-sm text-grass-700/75 mt-1">أضف طبقاً جديداً أو غيّر البحث.</p>
       </div>
+    </section>
+
+    <!-- صفحة الحسابات المفتوحة -->
+    <section id="accountsPage" class="hidden space-y-5">
+      <div class="bg-white p-4 sm:p-5 rounded-3xl border border-grass-200 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <button onclick="goHome()" class="p-2.5 rounded-xl bg-grass-100 hover:bg-grass-200 text-grass-800 flex items-center gap-1.5 text-sm font-bold shrink-0"><i data-lucide="arrow-right" class="w-4 h-4"></i>الرئيسية</button>
+          <div>
+            <h2 class="text-lg sm:text-xl font-black">الحسابات المفتوحة والجلسات النشطة</h2>
+            <p class="text-xs text-grass-600">عرض الحسابات المسجلة والمفتوحة على هذا المتصفح</p>
+          </div>
+        </div>
+        <button onclick="logout()" class="px-4 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white border border-rose-200 text-xs font-black transition">تسجيل خروج</button>
+      </div>
+      <div id="accountsList" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    </section>
+
+    <!-- صفحة النسخ الاحتياطي واسترجاع التعديل -->
+    <section id="backupPage" class="hidden space-y-5">
+      <div class="bg-white p-4 sm:p-5 rounded-3xl border border-grass-200 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <button onclick="goHome()" class="p-2.5 rounded-xl bg-grass-100 hover:bg-grass-200 text-grass-800 flex items-center gap-1.5 text-sm font-bold shrink-0"><i data-lucide="arrow-right" class="w-4 h-4"></i>الرئيسية</button>
+          <div>
+            <h2 class="text-lg sm:text-xl font-black">النسخ الاحتياطي واسترجاع التعديلات</h2>
+            <p class="text-xs text-grass-600">احفظ نسخة احتياطية قبل التعديلات أو استرجع نسخة سابقة بضغطة زر</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="createBackupSnapshot('نسخة احتياطية يدوية')" class="px-4 py-2.5 rounded-xl gg text-white text-xs sm:text-sm font-black shadow-md flex items-center gap-1.5">
+            <i data-lucide="save" class="w-4 h-4"></i><span>حفظ نسخة الآن</span>
+          </button>
+          <button onclick="downloadBackupJson()" class="px-3.5 py-2.5 rounded-xl bg-grass-50 hover:bg-grass-100 border border-grass-300 text-grass-800 text-xs sm:text-sm font-extrabold flex items-center gap-1.5">
+            <i data-lucide="file-json" class="w-4 h-4"></i><span>تحميل JSON</span>
+          </button>
+        </div>
+      </div>
+      <div id="backupList" class="space-y-3"></div>
     </section>
   </main>
 </div>
@@ -184,7 +284,7 @@ body{font-family:'Tajawal',sans-serif;background:#f6fbf8;color:#143622;overflow-
   </div>
 </div>
 
-<!-- تأكيد الحذف -->
+<!-- تأكيد الحذف / الاسترجاع -->
 <div id="confModal" class="fixed inset-0 z-[60] hidden items-center justify-center p-4 bg-grass-950/65">
   <div class="bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl text-center pop">
     <div class="w-14 h-14 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center mx-auto mb-4"><i data-lucide="alert-triangle" class="w-7 h-7"></i></div>
@@ -198,10 +298,11 @@ body{font-family:'Tajawal',sans-serif;background:#f6fbf8;color:#143622;overflow-
 <script>
 const sb=supabase.createClient('https://fbgcpxkiwblidjjetiln.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZiZ2NweGtpd2JsaWRqamV0aWxuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5NjYzODcsImV4cCI6MjExMTU0MjM4N30.qxxYy00Tg5KPB17j9fHcSRcy_k7hVxFx96ScQs6e0zA');
 const FALL='https://placehold.co/600x400/e1f8e8/26904e?text=Diet+Food';
-let cats=[],dishes=[],cur=null,img='',confCb=null;
+let cats=[],dishes=[],cur=null,page='home',folderOpen=true,img='',confCb=null,currentSession=null;
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>Number(n||0).toLocaleString('en-US');
+const nowTime=()=>new Date().toLocaleString('ar-IQ',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'});
 const ic=()=>{try{lucide.createIcons()}catch(e){}};
 function modal(id,show){const e=$(id);e.classList.toggle('hidden',!show);e.classList.toggle('flex',show);ic()}
 function toast(m,t='success'){const c={success:'bg-grass-700',error:'bg-rose-600',warning:'bg-amber-600',info:'bg-grass-900'}[t];const d=document.createElement('div');d.className=`pointer-events-auto px-4 py-3 rounded-2xl shadow-xl text-sm font-bold text-white pop ${c}`;d.textContent=m;$('toasts').appendChild(d);setTimeout(()=>d.remove(),3000)}
@@ -210,62 +311,348 @@ $('confOk').onclick=()=>{modal('confModal',false);confCb&&confCb()};
 function toggleSide(){const s=$('side'),o=s.classList.contains('translate-x-full');s.classList.toggle('translate-x-full',!o);$('backdrop').classList.toggle('hidden',!o)}
 function closeSide(){if(innerWidth<1024){$('side').classList.add('translate-x-full');$('backdrop').classList.add('hidden')}}
 
+/* ===== سجل التعديلات والنسخ الاحتياطية والحسابات ===== */
+const EDITS_KEY='diet_recent_edits_v1';
+const BACKUPS_KEY='diet_backups_v1';
+const ACCOUNTS_KEY='diet_open_accounts_v1';
+
+function getEdits(){try{return JSON.parse(localStorage.getItem(EDITS_KEY)||'[]')}catch(e){return []}}
+function logEdit(title,detail){
+  const list=getEdits();
+  list.unshift({id:Date.now()+'_'+Math.random().toString(36).slice(2,6),title,detail,by:getName()||'مستخدم',at:nowTime()});
+  try{localStorage.setItem(EDITS_KEY,JSON.stringify(list.slice(0,25)))}catch(e){}
+}
+
+function getBackups(){try{return JSON.parse(localStorage.getItem(BACKUPS_KEY)||'[]')}catch(e){return []}}
+function createBackupSnapshot(label='نسخة تلقائية قبل التعديل',silent=false){
+  if(!cats.length&&!dishes.length)return;
+  const snaps=getBackups();
+  snaps.unshift({
+    id:Date.now(),
+    label,
+    by:getName()||'مستخدم',
+    at:nowTime(),
+    cats:JSON.parse(JSON.stringify(cats)),
+    dishes:JSON.parse(JSON.stringify(dishes))
+  });
+  try{localStorage.setItem(BACKUPS_KEY,JSON.stringify(snaps.slice(0,15)))}catch(e){}
+  if(!silent)toast('تم حفظ نسخة احتياطية بنجاح');
+  if(page==='backup')renderBackupPage();
+}
+
+function getAccounts(){try{return JSON.parse(localStorage.getItem(ACCOUNTS_KEY)||'[]')}catch(e){return []}}
+function recordAccountOpen(name,email){
+  const accs=getAccounts();
+  const idx=accs.findIndex(a=>a.name===name&&a.email===email);
+  const entry={name:name||'مستخدم',email:email||ADMIN_EMAIL,lastSeen:nowTime(),active:true};
+  accs.forEach(a=>a.active=false);
+  if(idx>=0)accs[idx]=entry;
+  else accs.unshift(entry);
+  try{localStorage.setItem(ACCOUNTS_KEY,JSON.stringify(accs.slice(0,15)))}catch(e){}
+  updateAccountsBadge();
+}
+function updateAccountsBadge(){
+  const activeCount=Math.max(1,getAccounts().filter(a=>a.active).length);
+  $('openAccCount').textContent=activeCount;
+}
+
 /* ===== المصادقة ===== */
 const ADMIN_EMAIL='menu-admin@example.com';
 const getName=()=>{try{return localStorage.getItem('diet_user_name')||''}catch(e){return ''}};
 async function login(e){e.preventDefault();const name=$('lName').value.trim();
-  let error;
-  try{({error}=await sb.auth.signInWithPassword({email:ADMIN_EMAIL,password:$('lPass').value.trim()}))}catch(x){error=x}
+  let error,data;
+  try{({data,error}=await sb.auth.signInWithPassword({email:ADMIN_EMAIL,password:$('lPass').value.trim()}))}catch(x){error=x}
   if(error){const bad=/invalid login/i.test(error.message||'');
     $('lErr').textContent=bad?'كلمة المرور غير صحيحة.':'تعذر الدخول: '+(error.message||'خطأ غير معروف')+(error.status?` (${error.status})`:'');
     $('lErr').classList.remove('hidden');return}
+  currentSession=data?.session||currentSession;
   try{localStorage.setItem('diet_user_name',name)}catch(e){}
+  recordAccountOpen(name,data?.user?.email||ADMIN_EMAIL);
   $('lErr').classList.add('hidden');$('lPass').value='';showUser();toast(`مرحباً بك يا ${name}`)}
 function showUser(){const n=getName()||'مستخدم';$('userName').textContent=n;$('avatar').textContent=n[0].toUpperCase()}
-const logout=()=>sb.auth.signOut();
+const logout=async()=>{
+  const accs=getAccounts().map(a=>({...a,active:false}));
+  try{localStorage.setItem(ACCOUNTS_KEY,JSON.stringify(accs))}catch(e){}
+  updateAccountsBadge();
+  await sb.auth.signOut();
+};
 sb.auth.onAuthStateChange((ev,s)=>{
-  if(s){$('login').classList.add('hidden');showUser();if(ev!=='TOKEN_REFRESHED')load()}
-  else{$('login').classList.remove('hidden');cats=[];dishes=[]}
+  currentSession=s;
+  if(s){
+    $('login').classList.add('hidden');
+    if(!getName())try{localStorage.setItem('diet_user_name',s.user?.email?.split('@')[0]||'مستخدم')}catch(e){}
+    recordAccountOpen(getName()||'مستخدم',s.user?.email||ADMIN_EMAIL);
+    showUser();
+    if(ev!=='TOKEN_REFRESHED')load();
+  }else{
+    $('login').classList.remove('hidden');cats=[];dishes=[];
+  }
 });
 
 /* ===== البيانات ===== */
 async function load(){
   const [c,d]=await Promise.all([sb.from('categories').select('*').order('sort_order'),sb.from('menu_items').select('*').order('sort_order').range(0,999)]);
   if(c.error||d.error){toast('تعذر تحميل البيانات من قاعدة البيانات','error');return}
-  cats=c.data;dishes=d.data;render();
+  cats=c.data;dishes=d.data;
+  if(!getBackups().length&&(cats.length||dishes.length))createBackupSnapshot('نسخة أولية تلقائية',true);
+  render();
 }
 const isOn=d=>d.is_available&&d.stock>0;
 const isLow=d=>d.stock>0&&d.stock<=d.low_stock_alert;
+
+function toggleFolderCats(){
+  folderOpen=!folderOpen;
+  $('sideCats').classList.toggle('hidden',!folderOpen);
+  $('folderChevron').style.transform=folderOpen?'rotate(0deg)':'rotate(90deg)';
+  $('folderIcon').setAttribute('data-lucide',folderOpen?'folder-open':'folder');
+  ic();
+}
+
 function render(){
   $('sC').textContent=cats.length;$('sD').textContent=dishes.length;
   $('sA').textContent=dishes.filter(isOn).length;$('sL').textContent=dishes.filter(isLow).length;$('navCount').textContent=cats.length;
-  $('navHome').className='w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-sm font-extrabold transition '+(cur===null?'gg text-white shadow-md':'text-grass-900 hover:bg-grass-50');
-  $('sideCats').innerHTML=cats.map(c=>`<button onclick="openCat(${c.id})" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-bold transition ${cur===c.id?'bg-grass-100 border border-grass-300':'text-grass-800 hover:bg-grass-50'}"><span class="truncate">${esc(c.name)}</span><span class="text-xs font-extrabold text-grass-600">${dishes.filter(d=>d.category_id===c.id).length}</span></button>`).join('');
-  $('home').classList.toggle('hidden',cur!==null);$('catView').classList.toggle('hidden',cur===null);
-  cur===null?renderCats():renderDishes();ic();
-}
-function goHome(){cur=null;render();closeSide()}
-function openCat(id){cur=id;$('dSearch').value='';$('dFilter').value='all';render();closeSide()}
+  updateAccountsBadge();
 
-function renderCats(){
-  const q=$('catSearch').value.trim().toLowerCase();
-  const list=cats.filter(c=>!q||c.name.toLowerCase().includes(q)||(c.description||'').toLowerCase().includes(q));
-  $('catGrid').innerHTML=list.length?list.map(c=>{
-    const ds=dishes.filter(d=>d.category_id===c.id),tot=ds.reduce((s,d)=>s+d.stock,0);
-    return `<div onclick="openCat(${c.id})" class="ccard w-full rounded-2xl p-4 sm:p-5 cursor-pointer flex items-center justify-between gap-4 group">
-      <div class="flex items-center gap-4 min-w-0"><div class="w-2 self-stretch rounded-full gg shrink-0"></div><div class="min-w-0"><h3 class="text-base sm:text-lg font-black truncate group-hover:text-grass-700">${esc(c.name)}</h3><p class="text-xs text-grass-700/75 truncate mt-0.5">${c.description?esc(c.description):'اضغط لفتح القسم وإدارة الأطباق'}</p></div></div>
-      <div class="flex items-center gap-3 sm:gap-5 shrink-0"><div><span class="block text-sm sm:text-base font-black">${ds.length} أطباق</span><span class="block text-[11px] font-bold text-grass-600">${tot} حبة إجمالية</span></div>
-        <button onclick="event.stopPropagation();editCat(${c.id})" title="تعديل القسم" class="p-2 rounded-xl bg-grass-50 hover:bg-grass-100 border border-grass-200 text-grass-700"><i data-lucide="edit-2" class="w-4 h-4"></i></button>
-        <div class="w-9 h-9 rounded-xl bg-grass-100 group-hover:bg-grass-600 text-grass-800 group-hover:text-white flex items-center justify-center"><i data-lucide="arrow-left" class="w-4 h-4"></i></div></div></div>`}).join('')
-    :`<div class="bg-white rounded-3xl border border-grass-200 p-8 text-center font-bold">لا توجد أقسام مطابقة للبحث</div>`;
+  const isHomeActive=page==='home'&&cur===null;
+  $('navHome').className='w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-sm font-extrabold transition '+(isHomeActive?'gg text-white shadow-md':'text-grass-900 hover:bg-grass-50');
+  $('navAccounts').className='w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-sm font-extrabold transition '+(page==='accounts'?'gg text-white shadow-md':'text-grass-900 hover:bg-grass-50');
+  $('navBackup').className='w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-sm font-extrabold transition '+(page==='backup'?'gg text-white shadow-md':'text-grass-900 hover:bg-grass-50');
+
+  $('sideCats').innerHTML=cats.map(c=>`<button onclick="openCat(${c.id})" class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition ${page==='cat'&&cur===c.id?'bg-grass-600 text-white shadow-sm':'text-grass-800 hover:bg-grass-100/80'}"><span class="truncate">${esc(c.name)}</span><span class="text-xs font-extrabold ${page==='cat'&&cur===c.id?'text-white':'text-grass-600'}">${dishes.filter(d=>d.category_id===c.id).length}</span></button>`).join('');
+
+  $('home').classList.toggle('hidden',!(page==='home'&&cur===null));
+  $('catView').classList.toggle('hidden',!(page==='cat'&&cur!==null));
+  $('accountsPage').classList.toggle('hidden',page!=='accounts');
+  $('backupPage').classList.toggle('hidden',page!=='backup');
+
+  if(page==='home'&&cur===null){
+    renderCats();
+    renderRecentEdits();
+    renderNearExpiry();
+  }else if(page==='cat'&&cur!==null){
+    renderDishes();
+  }else if(page==='accounts'){
+    renderAccountsPage();
+  }else if(page==='backup'){
+    renderBackupPage();
+  }
   ic();
 }
+
+function goHome(){cur=null;page='home';render();closeSide()}
+function openCat(id){cur=id;page='cat';$('dSearch').value='';$('dFilter').value='all';render();closeSide()}
+function openPage(target){page=target;cur=null;render();closeSide()}
+
+/* ===== الواجهة الرئيسية: الأقسام (3 أعمدة × 4 صفوف = 12 قسم) ===== */
+function renderCats(){
+  const q=$('catSearch').value.trim().toLowerCase();
+  const list=cats.filter(c=>!q||c.name.toLowerCase().includes(q)||(c.description||'').toLowerCase().includes(q)).slice(0,12);
+  $('catGrid').innerHTML=list.length?list.map(c=>{
+    const ds=dishes.filter(d=>d.category_id===c.id),tot=ds.reduce((s,d)=>s+d.stock,0);
+    return `<div onclick="openCat(${c.id})" class="ccard w-full rounded-2xl p-4 cursor-pointer flex flex-col justify-between gap-3 group">
+      <div class="flex items-start justify-between gap-2">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-2 h-10 rounded-full gg shrink-0"></div>
+          <div class="min-w-0">
+            <h3 class="text-base font-black truncate group-hover:text-grass-700">${esc(c.name)}</h3>
+            <p class="text-xs text-grass-700/75 truncate mt-0.5">${c.description?esc(c.description):'اضغط لفتح القسم وإدارة الأطباق'}</p>
+          </div>
+        </div>
+        <button onclick="event.stopPropagation();editCat(${c.id})" title="تعديل القسم" class="p-2 rounded-xl bg-grass-50 hover:bg-grass-100 border border-grass-200 text-grass-700 shrink-0"><i data-lucide="edit-2" class="w-3.5 h-3.5"></i></button>
+      </div>
+      <div class="flex items-center justify-between pt-2.5 border-t border-grass-100">
+        <div class="text-xs"><span class="font-black text-grass-900">${ds.length} أطباق</span> <span class="text-grass-600 font-bold">(${tot} حبة)</span></div>
+        <div class="w-8 h-8 rounded-xl bg-grass-100 group-hover:bg-grass-600 text-grass-800 group-hover:text-white flex items-center justify-center transition"><i data-lucide="arrow-left" class="w-4 h-4"></i></div>
+      </div>
+    </div>`}).join('')
+    :`<div class="col-span-full bg-white rounded-3xl border border-grass-200 p-8 text-center font-bold">لا توجد أقسام مطابقة للبحث</div>`;
+  ic();
+}
+
+/* ===== آخر التعديلات ===== */
+function renderRecentEdits(){
+  const edits=getEdits();
+  if(!edits.length){
+    $('recentEditsList').innerHTML=`<div class="p-6 rounded-2xl bg-grass-50/70 text-center text-xs font-bold text-grass-700">لا توجد تعديلات مسجلة بعد في هذه الجلسة. أي تعديل أو إضافة أو حذف سيظهر هنا تلقائياً.</div>`;
+    return;
+  }
+  $('recentEditsList').innerHTML=edits.slice(0,8).map(e=>`
+    <div class="p-3 rounded-2xl bg-grass-50/60 border border-grass-100 flex items-start justify-between gap-3">
+      <div class="min-w-0">
+        <p class="text-xs sm:text-sm font-black text-grass-950 truncate">${esc(e.title)}</p>
+        <p class="text-xs text-grass-700/80 mt-0.5">${esc(e.detail)}</p>
+        <span class="inline-block text-[10px] font-bold text-grass-600 mt-1">بواسطة: ${esc(e.by)}</span>
+      </div>
+      <span class="text-[11px] font-extrabold text-grass-700 bg-white px-2.5 py-1 rounded-lg border border-grass-200 shrink-0" dir="ltr">${esc(e.at)}</span>
+    </div>
+  `).join('');
+}
+
+/* ===== الأطباق الأقرب انتهاء ===== */
+function renderNearExpiry(){
+  const near=dishes
+    .filter(d=>d.stock<=Math.max(Number(d.low_stock_alert)||3,3))
+    .sort((a,b)=>a.stock-b.stock);
+  $('nearExpiryBadge').textContent=`${near.length} طبق`;
+  if(!near.length){
+    $('nearExpiryList').innerHTML=`<div class="p-6 rounded-2xl bg-emerald-50/60 text-center text-xs font-bold text-emerald-700">ممتاز! لا توجد أطباق قريبة من الانتهاء حالياً.</div>`;
+    return;
+  }
+  $('nearExpiryList').innerHTML=near.slice(0,8).map(d=>{
+    const catName=cats.find(c=>c.id===d.category_id)?.name||'قسم';
+    const out=d.stock<=0;
+    return `
+      <div class="p-3 rounded-2xl ${out?'bg-rose-50/70 border-rose-200':'bg-amber-50/60 border-amber-200'} border flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <img src="${esc(d.image_url||FALL)}" onerror="this.src='${FALL}'" alt="${esc(d.name)}" class="w-11 h-11 rounded-xl object-cover shrink-0 border border-white">
+          <div class="min-w-0">
+            <p class="text-xs sm:text-sm font-black text-grass-950 truncate">${esc(d.name)}</p>
+            <p class="text-[11px] font-bold text-grass-700 truncate">${esc(catName)}</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <span class="text-xs font-black px-2.5 py-1 rounded-lg ${out?'bg-rose-100 text-rose-700':'bg-amber-100 text-amber-800'}">${out?'نفذت':'متبقي '+d.stock}</span>
+          <button onclick="dec(${d.id})" title="خصم حبة واحدة" class="px-2 py-1 rounded-lg bg-white hover:bg-grass-50 border border-grass-200 text-xs font-black">-1</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+/* ===== صفحة الحسابات المفتوحة ===== */
+function renderAccountsPage(){
+  const accs=getAccounts();
+  const activeUser=getName()||'مستخدم';
+  const list=accs.length?accs:[{name:activeUser,email:currentSession?.user?.email||ADMIN_EMAIL,lastSeen:nowTime(),active:true}];
+  $('accountsList').innerHTML=list.map(a=>`
+    <div class="bg-white rounded-3xl border ${a.active?'border-grass-400 shadow-md':'border-grass-200'} p-5 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3.5 min-w-0">
+        <div class="w-12 h-12 rounded-2xl gg text-white flex items-center justify-center text-base font-black shrink-0">${esc((a.name||'م')[0].toUpperCase())}</div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h3 class="text-base font-black text-grass-950 truncate">${esc(a.name)}</h3>
+            <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-full ${a.active?'bg-emerald-100 text-emerald-700':'bg-grass-100 text-grass-700'}">${a.active?'مفتوح الآن':'سابق'}</span>
+          </div>
+          <p class="text-xs text-grass-700 truncate mt-0.5" dir="ltr">${esc(a.email||ADMIN_EMAIL)}</p>
+          <p class="text-[11px] text-grass-600 mt-1">آخر نشاط: ${esc(a.lastSeen||nowTime())}</p>
+        </div>
+      </div>
+      ${a.active?`<button onclick="logout()" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white border border-rose-200 text-xs font-black shrink-0 transition">إغلاق الحساب</button>`:''}
+    </div>
+  `).join('');
+}
+
+/* ===== صفحة النسخ الاحتياطي واسترجاع التعديل ===== */
+function renderBackupPage(){
+  const snaps=getBackups();
+  if(!snaps.length){
+    $('backupList').innerHTML=`<div class="bg-white rounded-3xl border border-grass-200 p-8 text-center text-sm font-bold text-grass-700">لا توجد نسخ احتياطية محفوظة بعد. اضغط على "حفظ نسخة الآن".</div>`;
+    return;
+  }
+  $('backupList').innerHTML=snaps.map(s=>`
+    <div class="bg-white rounded-2xl border border-grass-200 p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <div class="flex items-center gap-2">
+          <h4 class="text-sm sm:text-base font-black text-grass-950">${esc(s.label)}</h4>
+          <span class="text-[11px] font-extrabold bg-grass-100 text-grass-800 px-2.5 py-0.5 rounded-lg">${s.cats.length} أقسام • ${s.dishes.length} طبق</span>
+        </div>
+        <p class="text-xs text-grass-600 mt-1">بواسطة: ${esc(s.by)} — التاريخ: <span dir="ltr">${esc(s.at)}</span></p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="restoreBackup(${s.id})" class="px-4 py-2 rounded-xl gg text-white text-xs font-black shadow-sm flex items-center gap-1.5">
+          <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i><span>استرجاع هذه النسخة</span>
+        </button>
+      </div>
+    </div>
+  `).join('');
+  ic();
+}
+
+function restoreBackup(snapId){
+  const snap=getBackups().find(x=>x.id===snapId);
+  if(!snap)return;
+  confirmBox('استرجاع النسخة الاحتياطية',`هل تريد استرجاع "${snap.label}" (${snap.dishes.length} طبق) وتحديث البيانات الحالية؟`,async()=>{
+    try{
+      for(const c of snap.cats){
+        await sb.from('categories').update({name:c.name,description:c.description||null}).eq('id',c.id);
+      }
+      for(const d of snap.dishes){
+        const payload={
+          name:d.name,
+          category_id:d.category_id,
+          price:d.price,
+          stock:d.stock,
+          low_stock_alert:d.low_stock_alert,
+          description:d.description||null,
+          image_url:d.image_url||null,
+          is_available:d.is_available
+        };
+        if(d.id){
+          const {data:upd,error}=await sb.from('menu_items').update(payload).eq('id',d.id).select();
+          if(!error&&(!upd||!upd.length)){
+            await sb.from('menu_items').insert({...payload,sort_order:d.sort_order||1});
+          }
+        }
+      }
+      logEdit('استرجاع نسخة احتياطية',`تم استرجاع النسخة "${snap.label}"`);
+      await load();
+      toast('تم استرجاع النسخة الاحتياطية بنجاح');
+    }catch(err){
+      toast('حدث خطأ أثناء الاسترجاع','error');
+    }
+  });
+}
+
+function downloadBackupJson(){
+  const payload={exported_at:new Date().toISOString(),categories:cats,menu_items:dishes};
+  const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json;charset=utf-8'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download=`diet-food-backup-${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+  toast('تم تحميل ملف النسخة الاحتياطية JSON');
+}
+
+/* ===== تصدير جدول (القسم - الطبق - السعر) ===== */
+function exportMenuTable(){
+  if(!dishes.length&&!cats.length){
+    return toast('لا توجد بيانات لتصديرها','warning');
+  }
+  const catMap=new Map(cats.map(c=>[c.id,c.name]));
+  const rows=[['القسم','الطبق','السعر']];
+  dishes.forEach(d=>{
+    rows.push([
+      catMap.get(d.category_id)||'غير مصنف',
+      d.name||'',
+      `${fmt(d.price)} د.ع`
+    ]);
+  });
+  const csvContent='\uFEFF'+rows.map(r=>r.map(v=>`"${String(v??'').replace(/[\r\n]+/g,' ').replace(/"/g,'""')}"`).join(',')).join('\r\n');
+  const blob=new Blob([csvContent],{type:'text/csv;charset=utf-8;'});
+  const url=URL.createObjectURL(blob);
+  const link=document.createElement('a');
+  link.href=url;
+  link.download=`diet-food-menu-${new Date().toISOString().slice(0,10)}.csv`;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+  logEdit('تصدير جدول المنيو',`تم تصدير ${dishes.length} طبق (القسم - الطبق - السعر)`);
+  toast('تم تنزيل ملف الجدول بنجاح');
+}
+
+/* ===== تعديل القسم ===== */
 function editCat(id){const c=cats.find(x=>x.id===id);$('cId').value=c.id;$('cName').value=c.name;$('cDesc').value=c.description||'';modal('catModal',true)}
 async function saveCat(e){e.preventDefault();
-  const {error}=await sb.from('categories').update({name:$('cName').value.trim(),description:$('cDesc').value.trim()||null}).eq('id',$('cId').value);
+  createBackupSnapshot('نسخة قبل تعديل قسم',true);
+  const newName=$('cName').value.trim(),newDesc=$('cDesc').value.trim()||null;
+  const {error}=await sb.from('categories').update({name:newName,description:newDesc}).eq('id',$('cId').value);
   if(error)return toast(error.code==='23505'?'اسم القسم مستخدم مسبقاً':'تعذر حفظ القسم','error');
+  logEdit('تعديل قسم',`تحديث بيانات القسم "${newName}"`);
   modal('catModal',false);await load();toast('تم تعديل بيانات القسم بنجاح')}
 
+/* ===== الأطباق ===== */
 function renderDishes(){
   const c=cats.find(x=>x.id===cur);if(!c)return;
   const all=dishes.filter(d=>d.category_id===cur),q=$('dSearch').value.trim().toLowerCase(),f=$('dFilter').value;
@@ -288,12 +675,22 @@ function renderDishes(){
       </div></div></article>`}).join('');
   ic();
 }
-async function patch(id,vals,msg,type){const {error}=await sb.from('menu_items').update(vals).eq('id',id);if(error)return toast('تعذر تنفيذ العملية','error');await load();toast(msg,type)}
-function dec(id){const d=dishes.find(x=>x.id===id);if(d.stock<=0)return toast('عدد الحبات 0 بالفعل','warning');
-  const s=d.stock-1;patch(id,s===0?{stock:0,is_available:false}:{stock:s},`المتبقي من "${d.name}": ${s} حبة`,'info')}
-function toggleAvail(id){const d=dishes.find(x=>x.id===id);patch(id,{is_available:!d.is_available},d.is_available?`"${d.name}" غير متوفر الآن`:`"${d.name}" متوفر الآن`,d.is_available?'warning':'success')}
-function delDish(id){const d=dishes.find(x=>x.id===id);confirmBox('حذف الطبق',`هل أنت متأكد من حذف "${d.name}"؟ لا يمكن التراجع عن الحذف.`,async()=>{
-  const {error}=await sb.from('menu_items').delete().eq('id',id);if(error)return toast('تعذر حذف الطبق','error');await load();toast('تم حذف الطبق','info')})}
+
+async function patch(id,vals,msg,type,editTitle,editDetail){
+  createBackupSnapshot('نسخة تلقائية قبل تعديل طبق',true);
+  const {error}=await sb.from('menu_items').update(vals).eq('id',id);
+  if(error)return toast('تعذر تنفيذ العملية','error');
+  if(editTitle)logEdit(editTitle,editDetail||msg);
+  await load();toast(msg,type);
+}
+function dec(id){const d=dishes.find(x=>x.id===id);if(!d)return;if(d.stock<=0)return toast('عدد الحبات 0 بالفعل','warning');
+  const s=d.stock-1;patch(id,s===0?{stock:0,is_available:false}:{stock:s},`المتبقي من "${d.name}": ${s} حبة`,'info','خصم مخزون',`خصم حبة من "${d.name}" — المتبقي: ${s}`)}
+function toggleAvail(id){const d=dishes.find(x=>x.id===id);if(!d)return;patch(id,{is_available:!d.is_available},d.is_available?`"${d.name}" غير متوفر الآن`:`"${d.name}" متوفر الآن`,d.is_available?'warning':'success','تغيير حالة التوفر',`تم تغيير توفر "${d.name}" إلى ${!d.is_available?'متوفر':'غير متوفر'}`)}
+function delDish(id){const d=dishes.find(x=>x.id===id);if(!d)return;confirmBox('حذف الطبق',`هل أنت متأكد من حذف "${d.name}"؟ لا يمكن التراجع عن الحذف.`,async()=>{
+  createBackupSnapshot('نسخة قبل حذف طبق',true);
+  const {error}=await sb.from('menu_items').delete().eq('id',id);if(error)return toast('تعذر حذف الطبق','error');
+  logEdit('حذف طبق',`تم حذف الطبق "${d.name}"`);
+  await load();toast('تم حذف الطبق','info')})}
 
 /* ===== نافذة الطبق ===== */
 function setImg(u){img=u||'';$('dPrev').src=img||'https://placehold.co/200x160/e1f8e8/26904e?text=Diet+Food';$('dClear').classList.toggle('hidden',!img)}
@@ -303,25 +700,28 @@ function openDish(id=null){
   $('dCat').innerHTML=cats.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('');
   const d=id?dishes.find(x=>x.id===id):null;
   $('dTitle').textContent=d?'تعديل الطبق':'إضافة طبق جديد';
-  $('dId').value=d?d.id:'';$('dName').value=d?d.name:'';$('dCat').value=d?d.category_id:cur;
+  $('dId').value=d?d.id:'';$('dName').value=d?d.name:'';$('dCat').value=d?d.category_id:(cur||cats[0]?.id||'');
   $('dPrice').value=d?fmt(d.price):'';$('dStock').value=d?d.stock:15;$('dLow').value=d?d.low_stock_alert:3;
   $('dDesc').value=d?.description||'';$('dAvail').checked=d?d.is_available:true;setImg(d?.image_url);
   modal('dishModal',true);
 }
-function upImg(e){const f=e.target.files[0];if(!f)return;const im=new Image();
-  im.onload=()=>{const k=Math.min(1,800/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=im.width*k;cv.height=im.height*k;cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);
+function upImg(e){const f=e.target.files[0];if(!f)return;const im=new Image();const blobUrl=URL.createObjectURL(f);
+  im.onload=()=>{URL.revokeObjectURL(blobUrl);const k=Math.min(1,800/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=im.width*k;cv.height=im.height*k;cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);
     cv.toBlob(async b=>{const p=`${Date.now()}.webp`,{error}=await sb.storage.from('menu-images').upload(p,b,{contentType:'image/webp'});
       if(error)return toast('تعذر رفع الصورة','error');setImg(sb.storage.from('menu-images').getPublicUrl(p).data.publicUrl);toast('تم رفع الصورة')},'image/webp',.8)};
-  im.src=URL.createObjectURL(f);e.target.value=''}
+  im.src=blobUrl;e.target.value=''}
 async function saveDish(e){e.preventDefault();
-  const id=$('dId').value,row={name:$('dName').value.trim(),category_id:+$('dCat').value,price:parseInt($('dPrice').value.replace(/\D/g,''))||0,
+  const id=$('dId').value;
+  createBackupSnapshot(id?'نسخة قبل تعديل طبق':'نسخة قبل إضافة طبق',true);
+  const row={name:$('dName').value.trim(),category_id:+$('dCat').value,price:parseInt($('dPrice').value.replace(/\D/g,''))||0,
     stock:Math.max(0,+$('dStock').value||0),low_stock_alert:Math.max(1,+$('dLow').value||3),description:$('dDesc').value.trim()||null,image_url:img||null,is_available:$('dAvail').checked};
   $('dSave').disabled=true;let r;
   if(id)r=await sb.from('menu_items').update(row).eq('id',id);
   else{row.sort_order=Math.max(0,...dishes.map(d=>d.sort_order))+1;r=await sb.from('menu_items').insert(row)}
   $('dSave').disabled=false;
   if(r.error)return toast('تعذر حفظ الطبق','error');
-  modal('dishModal',false);cur=row.category_id;await load();toast(id?'تم تحديث الطبق بنجاح':'تمت إضافة الطبق بنجاح')}
+  logEdit(id?'تعديل طبق':'إضافة طبق جديد',`الطبق: "${row.name}" — السعر: ${fmt(row.price)} د.ع`);
+  modal('dishModal',false);cur=row.category_id;page='cat';await load();toast(id?'تم تحديث الطبق بنجاح':'تمت إضافة الطبق بنجاح')}
 
 /* ===== معاينة الزبون ===== */
 function openPreview(){renderPreview();modal('prevModal',true)}
