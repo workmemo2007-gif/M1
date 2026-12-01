@@ -53,6 +53,11 @@ body{font-family:'Tajawal',sans-serif;background:#f6fbf8;color:#143622;overflow-
   </form>
 </div>
 
+<!-- بطاقة انتظار الموافقة / الرفض -->
+<div id="gate" class="fixed inset-0 z-[95] hidden items-center justify-center p-4 bg-gradient-to-br from-grass-50 via-white to-emerald-100/80">
+  <div id="gateBox"></div>
+</div>
+
 <!-- الشريط العلوي -->
 <header class="sticky top-0 z-30 glass border-b border-grass-200/80">
   <div class="px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
@@ -121,9 +126,10 @@ body{font-family:'Tajawal',sans-serif;background:#f6fbf8;color:#143622;overflow-
         <div class="h-8 w-px bg-grass-200"></div>
         <div><div class="flex items-center gap-2"><h2 id="catTitle" class="text-lg sm:text-2xl font-black"></h2><span id="catCount" class="text-xs font-bold text-grass-700"></span></div><p class="text-xs text-grass-600">إدارة الأطباق والأسعار وعدد الحبات</p></div>
       </div>
-      <div class="flex flex-col sm:flex-row items-stretch gap-2.5">
+      <div id="dToolbar" class="flex flex-col sm:flex-row items-stretch gap-2.5">
         <div class="relative flex-1"><i data-lucide="search" class="w-4 h-4 text-grass-500 absolute right-3.5 top-1/2 -translate-y-1/2"></i><input id="dSearch" oninput="renderDishes()" placeholder="ابحث عن اسم الطبق أو الوصف في هذا القسم..." class="inp pr-10 py-3 rounded-2xl bg-white"></div>
         <button data-need="edit" onclick="openDish()" class="px-4 py-3 rounded-2xl gg text-white text-sm font-black shadow-md flex items-center justify-center gap-1.5 shrink-0"><i data-lucide="plus-circle" class="w-4 h-4"></i>إضافة طبق</button>
+        <button data-need="edit" onclick="openDraft()" class="px-4 py-3 rounded-2xl bg-amber-50 border border-amber-300 text-amber-800 text-sm font-black flex items-center justify-center gap-1.5 shrink-0"><i data-lucide="pencil-line" class="w-4 h-4"></i>مسودة</button>
         <select id="dFilter" onchange="renderDishes()" class="sm:w-48 px-4 py-3 rounded-2xl bg-white border border-grass-200 text-sm font-bold shrink-0">
           <option value="all">جميع الحالات</option><option value="available">المتوفر فقط</option><option value="unavailable">غير المتوفر فقط</option><option value="low">أوشك على الانتهاء</option>
         </select>
@@ -132,6 +138,17 @@ body{font-family:'Tajawal',sans-serif;background:#f6fbf8;color:#143622;overflow-
       <div id="dishEmpty" class="hidden bg-white rounded-3xl border border-grass-200 p-10 text-center">
         <h3 class="text-lg font-extrabold">لا توجد أطباق مطابقة</h3>
         <p class="text-sm text-grass-700/75 mt-1">أضف طبقاً جديداً أو غيّر البحث.</p>
+      </div>
+      <div id="draftView" class="hidden space-y-3">
+        <div class="sticky top-[70px] z-20 bg-amber-50 border border-amber-300 rounded-3xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
+          <div class="min-w-0"><h3 class="font-black text-amber-900 flex items-center gap-2"><i data-lucide="pencil-line" class="w-4 h-4"></i>مسودة القسم</h3><p id="draftInfo" class="text-xs text-amber-800/90 mt-0.5"></p></div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="closeDraft()" class="px-3.5 py-2.5 rounded-xl bg-white border border-amber-300 text-amber-900 text-xs font-black">رجوع للأطباق</button>
+            <button id="dDiscard" onclick="discardDraft()" class="px-3.5 py-2.5 rounded-xl bg-white border border-rose-200 text-rose-700 text-xs font-black disabled:opacity-50">حذف المسودة</button>
+            <button id="dPublish" onclick="publishDraft()" class="px-4 py-2.5 rounded-xl gg text-white text-xs font-black shadow-md flex items-center gap-1.5 disabled:opacity-50"><i data-lucide="upload" class="w-4 h-4"></i>رفع التعديلات</button>
+          </div>
+        </div>
+        <div id="draftList" class="space-y-2"></div>
       </div>
     </section>
     <!-- الحسابات والصلاحيات -->
@@ -257,16 +274,55 @@ async function login(e){e.preventDefault();$('lErr').classList.add('hidden');$('
     let msg=data?.error||'';
     if(error){console.error('request-account',error);msg='تعذر إرسال الطلب';try{const j=await error.context.json();msg=j.error||j.message||msg}catch(_){msg+=': '+(error.message||'')}}
     if(msg)return fail(msg);
-    $('lOk').textContent='تم إرسال طلبك. يمكنك الدخول بعد موافقة المدير ومنحك الصلاحية.';$('lOk').classList.remove('hidden');$('lPass').value='';return}
+    const {error:le}=await sb.auth.signInWithPassword({email:await emailFor(name),password:pw});
+    $('lPass').value='';if(signup)toggleMode();
+    if(le){$('lOk').textContent='تم إرسال طلبك. سجّل الدخول لمتابعة حالة الطلب.';$('lOk').classList.remove('hidden')}
+    return}
   let error;
   try{({error}=await sb.auth.signInWithPassword({email:await emailFor(name),password:pw}))}catch(x){error=x}
   if(error)fail(/invalid login/i.test(error.message||'')?'الاسم أو كلمة المرور غير صحيحة.':'تعذر الدخول: '+(error.message||'خطأ غير معروف'));
   else $('lPass').value=''}
+let gateMode=null,pendingName='';
+async function bounce(msg){await sb.auth.signOut({scope:'local'});$('lErr').textContent=msg;$('lErr').classList.remove('hidden')}
+function showGate(kind){
+  gateMode=kind;$('login').classList.add('hidden');
+  const rej=kind==='rejected';
+  $('gateBox').className='w-full max-w-md rounded-3xl p-7 shadow-2xl pop text-center space-y-4 '+(rej?'bg-rose-600 text-white':'bg-white border border-amber-200');
+  $('gateBox').innerHTML=rej
+   ?`<div class="w-16 h-16 rounded-2xl bg-white/20 flex items-center justify-center mx-auto"><i data-lucide="x-circle" class="w-8 h-8"></i></div>
+     <h2 class="text-2xl font-black">تم رفضك</h2>
+     <p class="text-sm font-bold text-white/90">رفض المدير طلب إنشاء حسابك.</p>
+     <button onclick="backToLogin()" class="w-full py-3 rounded-xl bg-white text-rose-700 font-black text-sm">رجوع</button>`
+   :`<div class="w-16 h-16 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center mx-auto"><i data-lucide="clock" class="w-8 h-8"></i></div>
+     <h2 class="text-xl font-black text-grass-950">انتظر موافقة المدير</h2>
+     <p class="text-sm text-grass-700">تم إنشاء حسابك${pendingName?' <b>'+esc(pendingName)+'</b>':''}. سيُفتح لك النظام مباشرة بعد موافقة المدير.</p>
+     <div class="flex gap-2"><button onclick="backToLogin()" class="flex-1 py-3 rounded-xl bg-grass-100 text-grass-800 font-black text-sm">تسجيل الخروج</button><button id="gChk" onclick="checkStatus()" class="flex-1 py-3 rounded-xl gg text-white font-black text-sm disabled:opacity-60">فحص الحالة</button></div>`;
+  modal('gate',true);
+}
+async function backToLogin(){gateMode=null;pendingName='';modal('gate',false);await sb.auth.signOut({scope:'local'});$('login').classList.remove('hidden')}
+async function checkStatus(){
+  const b=$('gChk');if(b)b.disabled=true;
+  const {data:{session}}=await sb.auth.getSession();
+  if(!session){showGate('rejected');return}
+  const {data,error}=await sb.from('staff_profiles').select('*').eq('user_id',session.user.id).maybeSingle();
+  if(b)b.disabled=false;
+  if(error)return toast('تعذر فحص الحالة، تحقق من الاتصال','error');
+  if(!data)return showGate('rejected');
+  if(data.status==='pending')return toast('لم تتم الموافقة بعد، حاول لاحقاً','info');
+  if(!data.is_active){modal('gate',false);gateMode=null;return bounce('هذا الحساب موقوف أو لا يملك صلاحية.')}
+  enter(data);
+}
 async function startSession(s){
   if(me&&me.user_id===s.user.id)return;
   const {data,error}=await sb.from('staff_profiles').select('*').eq('user_id',s.user.id).maybeSingle();
-  if(error||!data||!data.is_active||data.status!=='approved'){await sb.auth.signOut({scope:'local'});$('lErr').textContent=data&&data.status==='pending'?'حسابك بانتظار موافقة المدير ومنحك الصلاحية.':'هذا الحساب غير مفعّل أو لا يملك صلاحية.';$('lErr').classList.remove('hidden');return}
-  me=data;$('login').classList.add('hidden');
+  if(error){await bounce('تعذر التحقق من الحساب، حاول مرة أخرى.');return}
+  if(!data){showGate('rejected');return}
+  if(data.status==='pending'){pendingName=data.display_name;showGate('pending');return}
+  if(!data.is_active){await bounce('هذا الحساب موقوف أو لا يملك صلاحية.');return}
+  return enter(data);
+}
+async function enter(data){
+  me=data;$('login').classList.add('hidden');gateMode=null;modal('gate',false);
   document.body.classList.remove('role-admin','role-editor','role-viewer');document.body.classList.add('role-'+me.role);
   $('userName').textContent=me.display_name;$('avatar').textContent=me.display_name[0].toUpperCase();$('userRole').textContent=ROLES[me.role];
   $('navStaff').classList.toggle('hidden',!can('staff'));
@@ -277,7 +333,7 @@ async function startSession(s){
 const logout=()=>sb.auth.signOut({scope:'local'});
 sb.auth.onAuthStateChange((ev,s)=>{
   if(s){if(ev==='SIGNED_IN'||ev==='INITIAL_SESSION')setTimeout(()=>startSession(s),0)}
-  else{me=null;$('login').classList.remove('hidden');cats=[];dishes=[];staff=[];backups=[];staffLoaded=backupLoaded=false;staffErr=backupErr=null}
+  else{leaveDraft();me=null;if(gateMode!=='rejected'){gateMode=null;modal('gate',false);$('login').classList.remove('hidden')}cats=[];dishes=[];staff=[];backups=[];staffLoaded=backupLoaded=false;staffErr=backupErr=null}
 });
 
 /* ===== البيانات ===== */
@@ -291,17 +347,20 @@ const isLow=d=>d.stock>0&&d.stock<=d.low_stock_alert;
 const navCls=(on,hid)=>'w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-sm font-extrabold transition '+(hid?'hidden ':'')+(on?'gg text-white shadow-md':'text-grass-900 hover:bg-grass-50');
 function render(){
   const adm=can('staff'),home=cur===null&&!staffOpen&&!backupOpen;
+  if(draftMode&&(cur!==draftCat||staffOpen||backupOpen))leaveDraft();
+  const inDraft=draftMode&&cur!==null&&!staffOpen&&!backupOpen;
   $('sC').textContent=cats.length;$('sD').textContent=dishes.length;
   $('sA').textContent=dishes.filter(isOn).length;$('sL').textContent=dishes.filter(isLow).length;$('navCount').textContent=cats.length;
   $('navHome').className=navCls(home);$('navStaff').className=navCls(staffOpen,!adm);$('navBackup').className=navCls(backupOpen,!adm);
   $('sideCats').innerHTML=cats.map(c=>`<button onclick="openCat(${c.id})" class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-sm font-bold transition ${cur===c.id?'bg-grass-100 border border-grass-300':'text-grass-800 hover:bg-grass-50'}"><span class="truncate">${esc(c.name)}</span><span class="text-xs font-extrabold text-grass-600">${dishes.filter(d=>d.category_id===c.id).length}</span></button>`).join('');
   $('staffView').classList.toggle('hidden',!staffOpen);$('backupView').classList.toggle('hidden',!backupOpen);
   $('home').classList.toggle('hidden',!home);$('catView').classList.toggle('hidden',cur===null||staffOpen||backupOpen);
-  if(staffOpen)renderStaff();else if(backupOpen)renderBackups();else if(cur===null){renderCats();renderHomeCards()}else renderDishes();
+  $('dToolbar').classList.toggle('hidden',inDraft);$('dishGrid').classList.toggle('hidden',inDraft);$('draftView').classList.toggle('hidden',!inDraft);if(inDraft)$('dishEmpty').classList.add('hidden');
+  if(staffOpen)renderStaff();else if(backupOpen)renderBackups();else if(cur===null){renderCats();renderHomeCards()}else if(inDraft)renderDraft();else renderDishes();
   ic();
 }
 function goHome(){cur=null;staffOpen=backupOpen=false;render();closeSide()}
-function openCat(id){cur=id;staffOpen=backupOpen=false;$('dSearch').value='';$('dFilter').value='all';render();closeSide()}
+function openCat(id){leaveDraft();cur=id;staffOpen=backupOpen=false;$('dSearch').value='';$('dFilter').value='all';render();closeSide()}
 function toggleCats(){$('sideCats').classList.toggle('hidden');$('navCats').classList.toggle('open')}
 
 function renderCats(){
@@ -353,6 +412,123 @@ function dec(id){const d=dishes.find(x=>x.id===id);if(d.stock<=0)return toast('�
 function toggleAvail(id){const d=dishes.find(x=>x.id===id);patch(id,{is_available:!d.is_available},d.is_available?`"${d.name}" غير متوفر الآن`:`"${d.name}" متوفر الآن`,d.is_available?'warning':'success')}
 function delDish(id){const d=dishes.find(x=>x.id===id);confirmBox('حذف الطبق',`هل أنت متأكد من حذف "${d.name}"؟ لا يمكن التراجع عن الحذف.`,async()=>{
   const {error}=await sb.from('menu_items').delete().eq('id',id);if(error)return toast('تعذر حذف الطبق','error');await load();toast('تم حذف الطبق','info')})}
+
+
+/* ===== المسودة: تعديل أطباق القسم دفعة واحدة ===== */
+let draftMode=false,draftCat=null,draft={},draftState='idle',draftTimer=null,draftErr='',draftSaved='',draftQ=Promise.resolve();
+const dBase=id=>dishes.find(d=>d.id===+id);
+const dVal=(d,k)=>(draft[d.id]&&k in draft[d.id])?draft[d.id][k]:d[k];
+const dCount=()=>Object.keys(draft).length;
+function dInfo(){
+  const n=dCount(),e=$('draftInfo');if(!e)return;
+  let t=n?`${n} ${n===1?'طبق معدّل':'أطباق معدّلة'} — لم تُرفع بعد إلى المنيو.`:'عدّل الاسم أو السعر أو الحالة مباشرة، وتُحفظ المسودة تلقائياً. لن يتغير المنيو حتى تضغط "رفع التعديلات".';
+  if(draftState==='loading')t='جارٍ تحميل المسودة...';
+  else if(draftState==='saving')t+=' • جارٍ الحفظ...';
+  else if(draftState==='saved')t+=` • تم حفظ المسودة تلقائياً ${draftSaved}`;
+  else if(draftState==='error')t+=` • تعذر الحفظ: ${draftErr}`;
+  e.textContent=t;
+  const p=$('dPublish'),x=$('dDiscard');if(p)p.disabled=!n||draftState==='loading';if(x)x.disabled=!n||draftState==='loading';
+}
+function dStatusBtn(d){
+  const av=dVal(d,'is_available'),out=d.stock<=0;
+  return `<button type="button" id="ds_${d.id}" onclick="dToggle(${d.id})" class="sm:col-span-4 border rounded-xl py-2.5 text-xs font-black flex items-center justify-center gap-1.5 ${av?'bg-emerald-50 border-emerald-300 text-emerald-800':'bg-rose-50 border-rose-300 text-rose-700'}"><i data-lucide="${av?'toggle-right':'toggle-left'}" class="w-4 h-4"></i>${av?(out?'متوفر (نفدت الكمية)':'متوفر'):'غير متوفر'}</button>`;
+}
+function dRow(d){
+  const mod=!!draft[d.id],bad=mod&&draft[d.id].name==='';
+  return `<div id="dr_${d.id}" class="rounded-2xl border p-2.5 flex items-center gap-2.5 ${bad?'border-rose-400':mod?'border-amber-400':'border-grass-200'} ${mod?'bg-amber-50/40':'bg-white'}">
+    <label class="relative shrink-0 cursor-pointer" title="تغيير الصورة"><img id="di_${d.id}" src="${esc(dVal(d,'image_url')||FALL)}" onerror="this.src='${FALL}'" class="w-14 h-14 sm:w-16 sm:h-16 rounded-xl object-cover bg-grass-50"><span class="absolute -bottom-1 -left-1 p-1 rounded-lg bg-white border border-grass-200 text-grass-700"><i data-lucide="camera" class="w-3 h-3"></i></span><input type="file" accept="image/*" class="hidden" onchange="dUpImg(event,${d.id})"></label>
+    <div class="flex-1 min-w-0 grid grid-cols-2 sm:grid-cols-12 gap-2 items-center">
+      <input value="${esc(dVal(d,'name'))}" oninput="dEdit(${d.id},'name',this.value)" aria-label="اسم الطبق" class="inp font-bold col-span-2 sm:col-span-5">
+      <div class="relative sm:col-span-3"><input value="${fmt(dVal(d,'price'))}" inputmode="numeric" dir="ltr" oninput="fmtInput(this);dEdit(${d.id},'price',this.value)" aria-label="السعر" class="inp text-left font-black" style="padding-left:2.75rem"><span class="absolute left-3 top-1/2 -translate-y-1/2 text-[10px] font-bold text-grass-600 pointer-events-none">د.ع</span></div>
+      ${dStatusBtn(d)}
+    </div>
+    <button type="button" id="dv_${d.id}" onclick="dRevert(${d.id})" title="تراجع عن تعديلات هذا الطبق" class="shrink-0 p-2 rounded-xl bg-amber-100 text-amber-800 ${mod?'':'invisible'}"><i data-lucide="rotate-ccw" class="w-4 h-4"></i></button>
+  </div>`;
+}
+function renderDraft(){
+  if(!cats.find(x=>x.id===draftCat))return;
+  if(draftState==='loading'){$('draftList').innerHTML=LOADING;dInfo();return}
+  const list=dishes.filter(d=>d.category_id===draftCat);
+  $('draftList').innerHTML=list.length?list.map(dRow).join(''):'<div class="bg-white rounded-3xl border border-grass-200 p-8 text-center text-sm font-bold">لا توجد أطباق في هذا القسم.</div>';
+  dInfo();ic();
+}
+function dMark(id){
+  const r=$('dr_'+id);if(!r)return;const m=!!draft[id],bad=m&&draft[id].name==='';
+  r.classList.toggle('border-rose-400',bad);r.classList.toggle('border-amber-400',m&&!bad);r.classList.toggle('border-grass-200',!m);
+  r.classList.toggle('bg-amber-50/40',m);r.classList.toggle('bg-white',!m);
+  $('dv_'+id).classList.toggle('invisible',!m);dInfo();
+}
+function dEdit(id,k,raw){
+  const d=dBase(id);if(!d)return;
+  const v=k==='price'?(parseInt(String(raw).replace(/\D/g,''))||0):k==='name'?String(raw).trim():raw;
+  const e=draft[id]||(draft[id]={});
+  if(v===d[k]||(k==='image_url'&&!v&&!d[k]))delete e[k];else e[k]=v;
+  if(!Object.keys(e).length)delete draft[id];
+  dMark(id);dSchedule();
+}
+function dToggle(id){const d=dBase(id);dEdit(id,'is_available',!dVal(d,'is_available'));$('ds_'+id).outerHTML=dStatusBtn(d);ic()}
+function dRevert(id){delete draft[id];const r=$('dr_'+id);if(r)r.outerHTML=dRow(dBase(id));ic();dInfo();dSchedule()}
+function compressUpload(f){return new Promise(res=>{const im=new Image();
+  im.onload=()=>{const k=Math.min(1,800/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=im.width*k;cv.height=im.height*k;cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);
+    cv.toBlob(async b=>{const p=`${Date.now()}.webp`,{error}=await sb.storage.from('menu-images').upload(p,b,{contentType:'image/webp'});
+      res(error?null:sb.storage.from('menu-images').getPublicUrl(p).data.publicUrl)},'image/webp',.8)};
+  im.onerror=()=>res(null);im.src=URL.createObjectURL(f)})}
+async function dUpImg(e,id){const f=e.target.files[0];e.target.value='';if(!f)return;
+  toast('جارٍ رفع الصورة...','info');
+  const url=await compressUpload(f);if(!url)return toast('تعذر رفع الصورة','error');
+  dEdit(id,'image_url',url);const im=$('di_'+id);if(im)im.src=url;toast('تمت إضافة الصورة إلى المسودة')}
+
+/* الحفظ التلقائي (متسلسل لتفادي تداخل الطلبات) */
+function dSchedule(){clearTimeout(draftTimer);draftState='saving';dInfo();draftTimer=setTimeout(()=>{draftTimer=null;saveDraft()},700)}
+function saveDraft(){
+  const cat=draftCat,ch=JSON.parse(JSON.stringify(draft));
+  draftQ=draftQ.then(async()=>{
+    const r=Object.keys(ch).length?await sb.from('menu_drafts').upsert({category_id:cat,changes:ch}):await sb.from('menu_drafts').delete().eq('category_id',cat);
+    if(r.error)console.error('menu_drafts',r.error);
+    if(draftMode&&draftCat===cat){
+      if(r.error){draftState='error';draftErr=r.error.message||r.error.code||'خطأ'}
+      else{draftState='saved';draftSaved=new Date().toLocaleTimeString('ar-IQ',{hour:'2-digit',minute:'2-digit'})}
+      dInfo();
+    }else if(r.error)toast('تعذر حفظ المسودة','error');
+  });
+  return draftQ;
+}
+async function flushDraft(){if(draftTimer){clearTimeout(draftTimer);draftTimer=null;await saveDraft()}else await draftQ}
+function leaveDraft(){if(draftTimer){clearTimeout(draftTimer);draftTimer=null;saveDraft()}draftMode=false;draft={};draftCat=null;draftState='idle'}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&draftTimer&&draftMode){clearTimeout(draftTimer);draftTimer=null;saveDraft()}});
+
+function dPrune(){
+  const ids=new Set(dishes.filter(d=>d.category_id===draftCat).map(d=>d.id));
+  for(const k of Object.keys(draft)){const d=dBase(k);
+    if(!d||!ids.has(d.id)){delete draft[k];continue}
+    for(const f of Object.keys(draft[k]))if(draft[k][f]===d[f])delete draft[k][f];
+    if(!Object.keys(draft[k]).length)delete draft[k]}
+}
+async function openDraft(){
+  if(!can('edit')||cur===null)return;
+  const cat=cur;draftMode=true;draftCat=cat;draft={};draftState='loading';draftErr='';render();
+  const r=await sb.from('menu_drafts').select('changes').eq('category_id',cat).maybeSingle();
+  if(!draftMode||draftCat!==cat)return;
+  if(r.error){console.error('menu_drafts',r.error);draftState='error';draftErr=r.error.message||'';$('draftList').innerHTML=errBox(dbErr(r.error,'المسودات'),'openDraft()');dInfo();return}
+  draft=(r.data&&r.data.changes)||{};dPrune();draftState='idle';renderDraft();
+}
+function closeDraft(){leaveDraft();render()}
+function discardDraft(){
+  if(!dCount())return;
+  confirmBox('حذف المسودة','سيتم حذف كل التعديلات غير المرفوعة لهذا القسم. لن يتأثر المنيو الحالي.',async()=>{
+    clearTimeout(draftTimer);draftTimer=null;draft={};await saveDraft();if(draftMode)renderDraft()})
+}
+function publishDraft(){
+  const c=cats.find(x=>x.id===draftCat),n=dCount();if(!c||!n)return;
+  const bad=Object.keys(draft).find(id=>draft[id].name==='');
+  if(bad){toast('يوجد طبق بدون اسم، اكتب الاسم أو تراجع عن تعديله','error');const r=$('dr_'+bad);if(r)r.scrollIntoView({block:'center'});return}
+  confirmBox('رفع التعديلات',`سيتم تطبيق تعديلات ${n} ${n===1?'طبق':'أطباق'} على قسم "${c.name}" وستظهر فوراً في المنيو الأساسي للزبائن. تُحفظ نسخة احتياطية قبل الرفع.`,async()=>{
+    const cat=draftCat;await flushDraft();
+    const {error}=await sb.rpc('publish_menu_draft',{p_category_id:cat});
+    if(error){console.error(error);return toast('تعذر رفع التعديلات: '+(error.message||''),'error')}
+    draftMode=false;draft={};draftCat=null;draftState='idle';
+    await load();toast('تم رفع التعديلات إلى المنيو بنجاح')})
+}
 
 /* ===== نافذة الطبق ===== */
 function setImg(u){img=u||'';$('dPrev').src=img||'https://placehold.co/200x160/e1f8e8/26904e?text=Diet+Food';$('dClear').classList.toggle('hidden',!img)}
