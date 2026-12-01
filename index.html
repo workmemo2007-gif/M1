@@ -10,6 +10,7 @@
 <script src="https://cdn.tailwindcss.com/3.4.17"></script>
 <script src="https://cdn.jsdelivr.net/npm/lucide@0.469.0/dist/umd/lucide.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
 tailwind.config={theme:{extend:{fontFamily:{sans:['Tajawal','sans-serif']},colors:{grass:{50:'#f2fcf5',100:'#e1f8e8',200:'#c3efd2',300:'#94e1b0',400:'#5cca85',500:'#35b063',600:'#26904e',700:'#217240',800:'#1e5b36',900:'#1a4b2e',950:'#0f2e1c'}}}}};
 </script>
@@ -24,6 +25,8 @@ body{font-family:'Tajawal',sans-serif;background:#f6fbf8;color:#143622;overflow-
 .inp{width:100%;padding:.55rem .75rem;border-radius:.75rem;background:#f2fcf5;border:1px solid #c3efd2;font-size:.85rem}
 .inp:focus{background:#fff;outline:none;box-shadow:0 0 0 2px #35b063}
 .role-viewer [data-need=edit],.role-viewer [data-need=delete],.role-editor [data-need=delete]{display:none!important}
+#navCats.open .chev{transform:rotate(180deg)}
+.chev{transition:transform .2s}
 </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -77,11 +80,14 @@ body{font-family:'Tajawal',sans-serif;background:#f6fbf8;color:#143622;overflow-
 <div class="flex-1 flex relative">
   <div id="backdrop" onclick="toggleSide()" class="fixed inset-0 z-30 bg-grass-950/40 hidden lg:hidden"></div>
   <aside id="side" class="fixed lg:sticky top-0 lg:top-[69px] right-0 z-40 h-screen lg:h-[calc(100vh-69px)] w-72 bg-white border-l border-grass-200/90 transition-transform duration-300 translate-x-full lg:translate-x-0 overflow-y-auto p-4 space-y-4">
-    <button onclick="goHome()" id="navHome" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-sm font-extrabold">
-      <span class="flex items-center gap-2.5"><i data-lucide="layout-list" class="w-4 h-4"></i>أقسام المنيو</span><span id="navCount" class="text-xs">0</span>
-    </button>
-    <button onclick="openStaff()" id="navStaff" class="hidden w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-sm font-extrabold"><span class="flex items-center gap-2.5"><i data-lucide="shield-check" class="w-4 h-4"></i>الحسابات والصلاحيات</span><span id="staffBadge" class="hidden px-2 py-0.5 rounded-md bg-amber-500 text-white text-[11px] font-black">0</span></button>
-    <div><p class="text-[11px] font-bold text-grass-600 px-3 mb-2">الأقسام</p><nav id="sideCats" class="space-y-1.5"></nav></div>
+    <button onclick="goHome()" id="navHome" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-sm font-extrabold"><span class="flex items-center gap-2.5"><i data-lucide="layout-dashboard" class="w-4 h-4"></i>الرئيسية</span></button>
+    <div>
+      <button onclick="toggleCats()" id="navCats" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-sm font-extrabold text-grass-900 hover:bg-grass-50"><span class="flex items-center gap-2.5"><i data-lucide="folder" class="w-4 h-4"></i>الأقسام</span><span class="flex items-center gap-2"><span id="navCount" class="text-xs text-grass-600">0</span><i data-lucide="chevron-down" class="chev w-4 h-4"></i></span></button>
+      <nav id="sideCats" class="hidden mt-1.5 mr-3 pr-3 border-r-2 border-grass-200 space-y-1.5"></nav>
+    </div>
+    <button onclick="openBackups()" id="navBackup" class="hidden w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-sm font-extrabold"><span class="flex items-center gap-2.5"><i data-lucide="history" class="w-4 h-4"></i>النسخ الاحتياطي (الرجوع للنسخة)</span></button>
+    <button onclick="openStaff()" id="navStaff" class="hidden w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-sm font-extrabold"><span class="flex items-center gap-2.5"><i data-lucide="shield-check" class="w-4 h-4"></i>الحسابات المفتوحة والصلاحيات</span><span id="staffBadge" class="hidden px-2 py-0.5 rounded-md bg-amber-500 text-white text-[11px] font-black">0</span></button>
+    <button onclick="exportExcel()" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-sm font-extrabold text-grass-900 hover:bg-grass-50"><span class="flex items-center gap-2.5"><i data-lucide="file-spreadsheet" class="w-4 h-4"></i>تصدير المنيو (Excel)</span></button>
   </aside>
 
   <main class="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full space-y-6">
@@ -101,7 +107,11 @@ body{font-family:'Tajawal',sans-serif;background:#f6fbf8;color:#143622;overflow-
         </div>
         <div class="relative w-full sm:w-64"><i data-lucide="search" class="w-4 h-4 text-grass-500 absolute right-3.5 top-1/2 -translate-y-1/2"></i><input id="catSearch" oninput="renderCats()" placeholder="ابحث عن قسم..." class="inp pr-10"></div>
       </div>
-      <div id="catGrid" class="flex flex-col gap-3"></div>
+      <div id="catGrid" class="grid grid-cols-3 gap-2 sm:gap-3"></div>
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="bg-white rounded-3xl border border-grass-200 p-4"><h3 class="font-black text-sm flex items-center gap-2 mb-3"><i data-lucide="history" class="w-4 h-4 text-grass-600"></i>التعديلات الجديدة</h3><div id="changesList" class="space-y-2 text-xs max-h-72 overflow-y-auto"></div></div>
+        <div class="bg-white rounded-3xl border border-rose-200 p-4"><h3 class="font-black text-sm flex items-center gap-2 mb-3"><i data-lucide="package-x" class="w-4 h-4 text-rose-600"></i>الأطباق المنتهية <span id="outCount" class="px-2 py-0.5 rounded-md bg-rose-100 text-rose-700 text-[11px]">0</span></h3><div id="outList" class="space-y-2 text-xs max-h-72 overflow-y-auto"></div></div>
+      </div>
     </section>
 
     <!-- أطباق القسم -->
@@ -118,7 +128,7 @@ body{font-family:'Tajawal',sans-serif;background:#f6fbf8;color:#143622;overflow-
           <option value="all">جميع الحالات</option><option value="available">المتوفر فقط</option><option value="unavailable">غير المتوفر فقط</option><option value="low">أوشك على الانتهاء</option>
         </select>
       </div>
-      <div id="dishGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5"></div>
+      <div id="dishGrid" class="grid grid-cols-3 gap-2 sm:gap-3"></div>
       <div id="dishEmpty" class="hidden bg-white rounded-3xl border border-grass-200 p-10 text-center">
         <h3 class="text-lg font-extrabold">لا توجد أطباق مطابقة</h3>
         <p class="text-sm text-grass-700/75 mt-1">أضف طبقاً جديداً أو غيّر البحث.</p>
@@ -127,10 +137,18 @@ body{font-family:'Tajawal',sans-serif;background:#f6fbf8;color:#143622;overflow-
     <!-- الحسابات والصلاحيات -->
     <section id="staffView" class="hidden space-y-4">
       <div class="bg-white p-4 sm:p-5 rounded-3xl border border-grass-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div><h2 class="text-lg sm:text-xl font-black flex items-center gap-2"><span class="w-2.5 h-6 rounded-full gg inline-block"></span>الحسابات والصلاحيات</h2>
+        <div><h2 class="text-lg sm:text-xl font-black flex items-center gap-2"><span class="w-2.5 h-6 rounded-full gg inline-block"></span>الحسابات المفتوحة والصلاحيات</h2>
         <p class="text-xs sm:text-sm text-grass-700/80 mt-0.5">الحسابات الجديدة تظهر هنا بانتظار موافقتك • مدير: كل الصلاحيات • مشرف: إضافة وتعديل الأطباق • مراقب: عرض فقط</p></div>
       </div>
       <div id="staffList" class="space-y-3"></div>
+    </section>
+    <section id="backupView" class="hidden space-y-4">
+      <div class="bg-white p-4 sm:p-5 rounded-3xl border border-grass-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div><h2 class="text-lg sm:text-xl font-black flex items-center gap-2"><span class="w-2.5 h-6 rounded-full gg inline-block"></span>النسخ الاحتياطي</h2>
+        <p class="text-xs sm:text-sm text-grass-700/80 mt-0.5">تُحفظ نسخة تلقائياً قبل أول تعديل (مرة كل 30 دقيقة)، ويمكنك الرجوع لأي نسخة</p></div>
+        <button onclick="makeBackup()" class="px-4 py-2.5 rounded-xl gg text-white text-sm font-bold flex items-center gap-1.5 self-start sm:self-auto"><i data-lucide="save" class="w-4 h-4"></i>حفظ نسخة الآن</button>
+      </div>
+      <div id="backupList" class="space-y-3"></div>
     </section>
   </main>
 </div>
@@ -210,7 +228,7 @@ body{font-family:'Tajawal',sans-serif;background:#f6fbf8;color:#143622;overflow-
 <script>
 const sb=supabase.createClient('https://fbgcpxkiwblidjjetiln.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZiZ2NweGtpd2JsaWRqamV0aWxuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5NjYzODcsImV4cCI6MjExMTU0MjM4N30.qxxYy00Tg5KPB17j9fHcSRcy_k7hVxFx96ScQs6e0zA');
 const FALL='https://placehold.co/600x400/e1f8e8/26904e?text=Diet+Food';
-let cats=[],dishes=[],cur=null,img='',confCb=null,staff=[],staffOpen=false;
+let cats=[],dishes=[],cur=null,img='',confCb=null,staff=[],staffOpen=false,backups=[],backupOpen=false,changes=[];
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>Number(n||0).toLocaleString('en-US');
@@ -252,7 +270,7 @@ async function startSession(s){
   document.body.classList.remove('role-admin','role-editor','role-viewer');document.body.classList.add('role-'+me.role);
   $('userName').textContent=me.display_name;$('avatar').textContent=me.display_name[0].toUpperCase();$('userRole').textContent=ROLES[me.role];
   $('navStaff').classList.toggle('hidden',!can('staff'));
-  staffOpen=false;cur=null;await load();toast(`مرحباً بك يا ${me.display_name}`);if(can('staff'))loadStaff().then(updBadge);
+  staffOpen=backupOpen=false;cur=null;await load();sb.rpc('touch_login');toast(`مرحباً بك يا ${me.display_name}`);if(can('staff'))loadStaff().then(updBadge);
 }
 const logout=()=>sb.auth.signOut();
 sb.auth.onAuthStateChange((ev,s)=>{
@@ -264,36 +282,42 @@ sb.auth.onAuthStateChange((ev,s)=>{
 async function load(){
   const [c,d]=await Promise.all([sb.from('categories').select('*').order('sort_order'),sb.from('menu_items').select('*').order('sort_order').range(0,999)]);
   if(c.error||d.error){toast('تعذر تحميل البيانات من قاعدة البيانات','error');return}
-  cats=c.data;dishes=d.data;render();
+  cats=c.data;dishes=d.data;const ch=await sb.from('menu_changes').select('*').order('at',{ascending:false}).limit(8);changes=ch.error?null:ch.data;render();
 }
 const isOn=d=>d.is_available&&d.stock>0;
 const isLow=d=>d.stock>0&&d.stock<=d.low_stock_alert;
+const navCls=(on,hid)=>'w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-sm font-extrabold transition '+(hid?'hidden ':'')+(on?'gg text-white shadow-md':'text-grass-900 hover:bg-grass-50');
 function render(){
+  const adm=can('staff'),home=cur===null&&!staffOpen&&!backupOpen;
   $('sC').textContent=cats.length;$('sD').textContent=dishes.length;
   $('sA').textContent=dishes.filter(isOn).length;$('sL').textContent=dishes.filter(isLow).length;$('navCount').textContent=cats.length;
-  $('navHome').className='w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-sm font-extrabold transition '+(cur===null&&!staffOpen?'gg text-white shadow-md':'text-grass-900 hover:bg-grass-50');
-  $('sideCats').innerHTML=cats.map(c=>`<button onclick="openCat(${c.id})" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-bold transition ${cur===c.id?'bg-grass-100 border border-grass-300':'text-grass-800 hover:bg-grass-50'}"><span class="truncate">${esc(c.name)}</span><span class="text-xs font-extrabold text-grass-600">${dishes.filter(d=>d.category_id===c.id).length}</span></button>`).join('');
-  $('navStaff').className='w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-sm font-extrabold transition '+(can('staff')?'':'hidden ')+(staffOpen?'gg text-white shadow-md':'text-grass-900 hover:bg-grass-50');
-  $('staffView').classList.toggle('hidden',!staffOpen);
-  $('home').classList.toggle('hidden',cur!==null||staffOpen);$('catView').classList.toggle('hidden',cur===null||staffOpen);
-  if(staffOpen)renderStaff();else cur===null?renderCats():renderDishes();ic();
-}
-function goHome(){cur=null;staffOpen=false;render();closeSide()}
-function openCat(id){cur=id;staffOpen=false;$('dSearch').value='';$('dFilter').value='all';render();closeSide()}
-
-function renderCats(){
-  const q=$('catSearch').value.trim().toLowerCase();
-  const list=cats.filter(c=>!q||c.name.toLowerCase().includes(q)||(c.description||'').toLowerCase().includes(q));
-  $('catGrid').innerHTML=list.length?list.map(c=>{
-    const ds=dishes.filter(d=>d.category_id===c.id),tot=ds.reduce((s,d)=>s+d.stock,0);
-    return `<div onclick="openCat(${c.id})" class="ccard w-full rounded-2xl p-4 sm:p-5 cursor-pointer flex items-center justify-between gap-4 group">
-      <div class="flex items-center gap-4 min-w-0"><div class="w-2 self-stretch rounded-full gg shrink-0"></div><div class="min-w-0"><h3 class="text-base sm:text-lg font-black truncate group-hover:text-grass-700">${esc(c.name)}</h3><p class="text-xs text-grass-700/75 truncate mt-0.5">${c.description?esc(c.description):'اضغط لفتح القسم وإدارة الأطباق'}</p></div></div>
-      <div class="flex items-center gap-3 sm:gap-5 shrink-0"><div><span class="block text-sm sm:text-base font-black">${ds.length} أطباق</span><span class="block text-[11px] font-bold text-grass-600">${tot} حبة إجمالية</span></div>
-        <button data-need="edit" onclick="event.stopPropagation();editCat(${c.id})" title="تعديل القسم" class="p-2 rounded-xl bg-grass-50 hover:bg-grass-100 border border-grass-200 text-grass-700"><i data-lucide="edit-2" class="w-4 h-4"></i></button>
-        <div class="w-9 h-9 rounded-xl bg-grass-100 group-hover:bg-grass-600 text-grass-800 group-hover:text-white flex items-center justify-center"><i data-lucide="arrow-left" class="w-4 h-4"></i></div></div></div>`}).join('')
-    :`<div class="bg-white rounded-3xl border border-grass-200 p-8 text-center font-bold">لا توجد أقسام مطابقة للبحث</div>`;
+  $('navHome').className=navCls(home);$('navStaff').className=navCls(staffOpen,!adm);$('navBackup').className=navCls(backupOpen,!adm);
+  $('sideCats').innerHTML=cats.map(c=>`<button onclick="openCat(${c.id})" class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-sm font-bold transition ${cur===c.id?'bg-grass-100 border border-grass-300':'text-grass-800 hover:bg-grass-50'}"><span class="truncate">${esc(c.name)}</span><span class="text-xs font-extrabold text-grass-600">${dishes.filter(d=>d.category_id===c.id).length}</span></button>`).join('');
+  $('staffView').classList.toggle('hidden',!staffOpen);$('backupView').classList.toggle('hidden',!backupOpen);
+  $('home').classList.toggle('hidden',!home);$('catView').classList.toggle('hidden',cur===null||staffOpen||backupOpen);
+  if(staffOpen)renderStaff();else if(backupOpen)renderBackups();else if(cur===null){renderCats();renderHomeCards()}else renderDishes();
   ic();
 }
+function goHome(){cur=null;staffOpen=backupOpen=false;render();closeSide()}
+function openCat(id){cur=id;staffOpen=backupOpen=false;$('dSearch').value='';$('dFilter').value='all';render();closeSide()}
+function toggleCats(){$('sideCats').classList.toggle('hidden');$('navCats').classList.toggle('open')}
+
+function renderCats(){
+  const q=$('catSearch').value.trim().toLowerCase(),list=cats.filter(c=>!q||c.name.toLowerCase().includes(q));
+  $('catGrid').innerHTML=list.length?list.map(c=>`<div onclick="openCat(${c.id})" class="ccard rounded-2xl p-2 sm:p-3 cursor-pointer flex flex-col items-center justify-center text-center gap-1 min-h-[84px] relative">
+    <button data-need="edit" onclick="event.stopPropagation();editCat(${c.id})" title="تعديل القسم" class="absolute top-1 left-1 p-1 rounded-lg bg-grass-50 hover:bg-grass-100 text-grass-700"><i data-lucide="edit-2" class="w-3 h-3"></i></button>
+    <div class="w-7 h-7 rounded-lg gg text-white flex items-center justify-center"><i data-lucide="utensils" class="w-3.5 h-3.5"></i></div>
+    <h3 class="text-[11px] sm:text-sm font-black leading-tight line-clamp-2">${esc(c.name)}</h3>
+    <span class="text-[10px] font-bold text-grass-600">${dishes.filter(d=>d.category_id===c.id).length} أطباق</span></div>`).join(''):'<div class="col-span-3 bg-white rounded-3xl border border-grass-200 p-6 text-center font-bold text-sm">لا توجد أقسام مطابقة للبحث</div>';
+  ic();
+}
+function renderHomeCards(){
+  const act={insert:'أضاف',update:'عدّل',delete:'حذف'};
+  $('changesList').innerHTML=changes===null?'<p class="text-grass-600">لتفعيل هذا الكارت شغّل ملف setup-backups-changes.sql في سوبر بيس.</p>':changes.length?changes.map(x=>`<div class="flex items-start justify-between gap-2 p-2 rounded-xl bg-grass-50"><div class="min-w-0"><span class="font-black">${esc(x.actor)}</span> ${act[x.action]||''} <span class="font-bold">${esc(x.item_name)}</span>${x.detail?`<div class="text-[11px] text-grass-600">${esc(x.detail)}</div>`:''}</div><span class="text-[10px] text-grass-500 shrink-0">${new Date(x.at).toLocaleString('ar-IQ',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})}</span></div>`).join(''):'<p class="text-grass-600">لا توجد تعديلات بعد.</p>';
+  const out=dishes.filter(d=>d.stock<=0);$('outCount').textContent=out.length;
+  $('outList').innerHTML=out.length?out.map(d=>`<button onclick="outClick(${d.id})" class="w-full flex items-center justify-between gap-2 p-2 rounded-xl bg-rose-50 hover:bg-rose-100"><span class="font-bold truncate">${esc(d.name)}</span><span class="text-[10px] text-rose-700 shrink-0">${esc(cats.find(c=>c.id===d.category_id)?.name||'')}</span></button>`).join(''):'<p class="text-grass-600">لا توجد أطباق منتهية.</p>';
+}
+const outClick=id=>can('edit')?openDish(id):openCat(dishes.find(d=>d.id===id).category_id);
 function editCat(id){const c=cats.find(x=>x.id===id);$('cId').value=c.id;$('cName').value=c.name;$('cDesc').value=c.description||'';modal('catModal',true)}
 async function saveCat(e){e.preventDefault();
   const {error}=await sb.from('categories').update({name:$('cName').value.trim(),description:$('cDesc').value.trim()||null}).eq('id',$('cId').value);
@@ -304,21 +328,20 @@ function renderDishes(){
   const c=cats.find(x=>x.id===cur);if(!c)return;
   const all=dishes.filter(d=>d.category_id===cur),q=$('dSearch').value.trim().toLowerCase(),f=$('dFilter').value;
   $('catTitle').textContent=c.name;$('catCount').textContent=`(${all.length} أطباق)`;
-  const list=all.filter(d=>(!q||d.name.toLowerCase().includes(q)||(d.description||'').toLowerCase().includes(q))&&
-    (f==='all'||(f==='available'&&isOn(d))||(f==='unavailable'&&!isOn(d))||(f==='low'&&isLow(d))));
+  const list=all.filter(d=>(!q||d.name.toLowerCase().includes(q)||(d.description||'').toLowerCase().includes(q))&&(f==='all'||(f==='available'&&isOn(d))||(f==='unavailable'&&!isOn(d))||(f==='low'&&isLow(d))));
   $('dishEmpty').classList.toggle('hidden',list.length>0);
-  $('dishGrid').innerHTML=list.map(d=>{const on=isOn(d),out=d.stock<=0;return `
-  <article class="bg-white rounded-3xl border border-grass-200/90 overflow-hidden flex flex-col justify-between hover:shadow-lg hover:border-grass-400 transition group ${on?'':'opacity-85'}">
-    <div><div class="relative h-44 overflow-hidden bg-grass-50"><img src="${esc(d.image_url||FALL)}" loading="lazy" onerror="this.src='${FALL}'" alt="${esc(d.name)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ${on?'':'grayscale-[60%]'}"></div>
-      <div class="p-4 sm:p-5"><div class="flex items-start justify-between gap-2"><h3 class="text-base sm:text-lg font-black line-clamp-1">${esc(d.name)}</h3><span class="text-xs font-extrabold shrink-0 ${on?'text-grass-700':'text-rose-600'}">${out?'نفدت الكمية':d.is_available?'متوفر':'غير متوفر'}</span></div>
-      <p class="text-xs sm:text-sm text-grass-700/80 mt-1 line-clamp-2 min-h-[2.4rem]">${d.description?esc(d.description):'لا يوجد وصف مضاف.'}</p>
-      <div class="mt-3 flex items-center justify-between text-xs bg-grass-50 px-3 py-2 rounded-xl border border-grass-100"><span class="font-bold">المتبقي: <strong class="${isLow(d)?'text-amber-700':out?'text-rose-600':''}">${d.stock} حبة</strong></span>${isLow(d)?'<span class="text-[11px] font-black text-amber-700">أوشك على الانتهاء</span>':''}<button data-need="edit" onclick="dec(${d.id})" title="خصم حبة واحدة" class="px-2 py-0.5 rounded-lg bg-white hover:bg-grass-100 border border-grass-200 font-black">-1</button></div></div></div>
-    <div class="px-4 sm:px-5 pb-4 pt-3 border-t border-grass-100 flex items-center justify-between gap-2">
-      <div><span class="text-[11px] text-grass-600 block">السعر</span><span class="text-base sm:text-lg font-black text-grass-700">${fmt(d.price)} <small class="text-xs font-bold">د.ع</small></span></div>
-      <div class="flex gap-1.5">
-        <button data-need="edit" onclick="toggleAvail(${d.id})" title="تبديل حالة التوفر" class="p-2.5 rounded-xl bg-grass-50 hover:bg-grass-100 border border-grass-200"><i data-lucide="${d.is_available?'toggle-right':'toggle-left'}" class="w-4 h-4 ${d.is_available?'text-grass-600':'text-rose-500'}"></i></button>
-        <button data-need="edit" onclick="openDish(${d.id})" title="تعديل الطبق" class="p-2.5 rounded-xl bg-emerald-50 hover:bg-grass-600 text-grass-700 hover:text-white border border-grass-200"><i data-lucide="edit-3" class="w-4 h-4"></i></button>
-        <button data-need="delete" onclick="delDish(${d.id})" title="حذف الطبق" class="p-2.5 rounded-xl bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white border border-rose-100"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+  $('dishGrid').innerHTML=list.map(d=>{const on=isOn(d),out=d.stock<=0,b='p-1 rounded-md border';return `
+  <article class="bg-white rounded-2xl border border-grass-200/90 overflow-hidden flex flex-col justify-between hover:shadow-md hover:border-grass-400 transition ${on?'':'opacity-80'}">
+    <div class="relative h-20 sm:h-28 bg-grass-50"><img src="${esc(d.image_url||FALL)}" loading="lazy" onerror="this.src='${FALL}'" alt="${esc(d.name)}" class="w-full h-full object-cover ${on?'':'grayscale-[60%]'}">
+      <span class="absolute top-1 right-1 text-[9px] font-extrabold px-1.5 py-0.5 rounded-md text-white ${on?'bg-grass-600':'bg-rose-600'}">${out?'نفدت':d.is_available?'متوفر':'متوقف'}</span></div>
+    <div class="p-1.5 sm:p-2.5 space-y-1">
+      <h3 class="text-[11px] sm:text-sm font-black leading-tight line-clamp-2 min-h-[2rem]">${esc(d.name)}</h3>
+      <div class="flex items-center justify-between"><span class="text-[11px] sm:text-sm font-black text-grass-700">${fmt(d.price)}</span><span class="text-[10px] font-bold ${isLow(d)?'text-amber-700':out?'text-rose-600':'text-grass-600'}">${d.stock} حبة</span></div>
+      <div class="flex items-center justify-between gap-0.5">
+        <button data-need="edit" onclick="dec(${d.id})" title="خصم حبة" class="${b} border-grass-200 bg-grass-50 text-[10px] font-black px-1.5">-1</button>
+        <button data-need="edit" onclick="toggleAvail(${d.id})" title="تبديل التوفر" class="${b} border-grass-200 bg-grass-50"><i data-lucide="${d.is_available?'toggle-right':'toggle-left'}" class="w-3.5 h-3.5 ${d.is_available?'text-grass-600':'text-rose-500'}"></i></button>
+        <button data-need="edit" onclick="openDish(${d.id})" title="تعديل" class="${b} border-grass-200 bg-emerald-50 text-grass-700"><i data-lucide="edit-3" class="w-3.5 h-3.5"></i></button>
+        <button data-need="delete" onclick="delDish(${d.id})" title="حذف" class="${b} border-rose-100 bg-rose-50 text-rose-600"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
       </div></div></article>`}).join('');
   ic();
 }
@@ -359,7 +382,7 @@ async function saveDish(e){e.preventDefault();
 
 /* ===== الحسابات والصلاحيات (مدير فقط) ===== */
 async function loadStaff(){const r=await sb.from('staff_profiles').select('*').order('created_at');if(r.error)return false;staff=r.data;return true}
-async function openStaff(){if(!can('staff'))return;if(!await loadStaff())return toast('تعذر تحميل الحسابات','error');staffOpen=true;cur=null;render();closeSide()}
+async function openStaff(){if(!can('staff'))return;if(!await loadStaff())return toast('تعذر تحميل الحسابات','error');staffOpen=true;backupOpen=false;cur=null;render();closeSide()}
 const updBadge=()=>{const n=staff.filter(u=>u.status==='pending').length,b=$('staffBadge');if(b){b.textContent=n;b.classList.toggle('hidden',!n)}};
 const roleOpts=sel=>Object.entries(ROLES).map(([k,v])=>`<option value="${k}" ${sel===k?'selected':''}>${v}</option>`).join('');
 function renderStaff(){
@@ -368,7 +391,7 @@ function renderStaff(){
   $('staffList').innerHTML=list.map(u=>{const self=u.user_id===me.user_id,dis=self?'disabled':'',pend=u.status==='pending';return `
   <div class="rounded-2xl border ${pend?'border-amber-300 bg-amber-50/60':'border-grass-200 bg-white'} p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
     <div class="flex items-center gap-3"><div class="w-11 h-11 rounded-xl gg text-white flex items-center justify-center font-black">${esc(u.display_name[0])}</div>
-      <div class="font-black">${esc(u.display_name)} ${self?'<span class="text-[11px] text-emerald-700">(أنت)</span>':''}${pend?' <span class="text-[11px] font-extrabold text-amber-800 bg-amber-100 px-2 py-0.5 rounded-md">بانتظار الموافقة</span>':''}</div></div>
+      <div class="font-black">${esc(u.display_name)} ${self?'<span class="text-[11px] text-emerald-700">(أنت)</span>':''}${pend?' <span class="text-[11px] font-extrabold text-amber-800 bg-amber-100 px-2 py-0.5 rounded-md">بانتظار الموافقة</span>':''}<span class="block text-[11px] text-grass-600 font-bold">${u.last_login_at?'آخر دخول: '+new Date(u.last_login_at).toLocaleString('ar-IQ',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}):'لم يدخل بعد'}</span></div></div>
     <div class="flex flex-wrap items-center gap-2">
     ${pend?`<select id="rs_${u.user_id}" class="px-3 py-2 rounded-xl bg-white border border-grass-200 text-xs font-bold">${roleOpts('viewer')}</select>
       <button onclick="approveStaff('${u.user_id}')" class="px-3.5 py-2 rounded-xl gg text-white text-xs font-extrabold">موافقة ومنح الصلاحية</button>
@@ -388,6 +411,27 @@ async function staffAct(body,okMsg='تم الحفظ'){
   toast(okMsg);return true;
 }
 function delStaff(id){const u=staff.find(x=>x.user_id===id);confirmBox('حذف الحساب',`هل أنت متأكد من حذف حساب "${u.display_name}"؟ لا يمكن التراجع.`,()=>staffAct({action:'delete',user_id:id},'تم حذف الحساب'))}
+
+/* ===== النسخ الاحتياطي ===== */
+async function loadBackups(){const r=await sb.from('menu_backups').select('id,created_at,created_by,reason,categories_count,items_count').order('created_at',{ascending:false});if(r.error)return false;backups=r.data;return true}
+async function openBackups(){if(!can('staff'))return;if(!await loadBackups())return toast('لتفعيل النسخ الاحتياطي شغّل ملف setup-backups-changes.sql في سوبر بيس','error');backupOpen=true;staffOpen=false;cur=null;render();closeSide()}
+function renderBackups(){
+  $('backupList').innerHTML=backups.map((b,i)=>`<div class="bg-white rounded-2xl border border-grass-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"><div><div class="font-black text-sm">${esc(b.reason)} ${i===0?'<span class="text-[11px] font-extrabold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md">الأحدث</span>':''}</div><div class="text-xs text-grass-700 mt-0.5">بواسطة: <b>${esc(b.created_by||'-')}</b> • ${b.categories_count} أقسام • ${b.items_count} أطباق</div><div class="text-[11px] text-grass-500">${new Date(b.created_at).toLocaleString('ar-IQ')}</div></div>
+  <div class="flex gap-2"><button onclick="restoreBk(${b.id})" class="px-3.5 py-2 rounded-xl gg text-white text-xs font-extrabold flex items-center gap-1.5"><i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>الرجوع لهذه النسخة</button><button onclick="delBk(${b.id})" title="حذف النسخة" class="p-2 rounded-xl bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white"><i data-lucide="trash-2" class="w-4 h-4"></i></button></div></div>`).join('')||'<div class="bg-white rounded-3xl border border-grass-200 p-8 text-center text-sm font-bold">لا توجد نسخ محفوظة بعد.</div>';
+}
+async function makeBackup(){const {error}=await sb.rpc('take_backup',{p_reason:'نسخة احتياطية يدوية'});if(error)return toast('تعذر حفظ النسخة','error');await loadBackups();renderBackups();ic();toast('تم حفظ نسخة احتياطية')}
+function restoreBk(id){confirmBox('الرجوع إلى نسخة','سيُستبدل المنيو الحالي بمحتوى هذه النسخة، وتُحفظ نسخة من الوضع الحالي قبل ذلك تلقائياً.',async()=>{const {error}=await sb.rpc('restore_backup',{p_id:id});if(error)return toast('تعذرت الاستعادة','error');await load();await loadBackups();renderBackups();ic();toast('تمت استعادة النسخة بنجاح')})}
+function delBk(id){confirmBox('حذف النسخة','هل تريد حذف هذه النسخة الاحتياطية؟',async()=>{const {error}=await sb.from('menu_backups').delete().eq('id',id);if(error)return toast('تعذر الحذف','error');await loadBackups();renderBackups();ic();toast('تم حذف النسخة','info')})}
+
+/* ===== تصدير Excel ===== */
+function exportExcel(){
+  if(!window.XLSX)return toast('تعذر تحميل مكتبة Excel، تحقق من الاتصال','error');
+  const rows=[['القسم','اسم الطبق','السعر (د.ع)']];
+  cats.forEach(c=>dishes.filter(d=>d.category_id===c.id).forEach(d=>rows.push([c.name,d.name,d.price])));
+  const ws=XLSX.utils.aoa_to_sheet(rows);ws['!cols']=[{wch:22},{wch:44},{wch:14}];
+  const wb=XLSX.utils.book_new();wb.Workbook={Views:[{RTL:true}]};XLSX.utils.book_append_sheet(wb,ws,'المنيو');
+  XLSX.writeFile(wb,`menu-${new Date().toISOString().slice(0,10)}.xlsx`);closeSide();toast('تم تصدير المنيو إلى Excel');
+}
 
 /* ===== معاينة الزبون ===== */
 function openPreview(){renderPreview();modal('prevModal',true)}
