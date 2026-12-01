@@ -226,13 +226,13 @@ body{font-family:'Tajawal',sans-serif;background:#f6fbf8;color:#143622;overflow-
 <div id="toasts" class="fixed bottom-5 left-5 z-[70] flex flex-col gap-2.5 pointer-events-none"></div>
 
 <script>
-const sb=supabase.createClient('https://fbgcpxkiwblidjjetiln.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZiZ2NweGtpd2JsaWRqamV0aWxuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5NjYzODcsImV4cCI6MjExMTU0MjM4N30.qxxYy00Tg5KPB17j9fHcSRcy_k7hVxFx96ScQs6e0zA');
+const sb=supabase.createClient('https://fbgcpxkiwblidjjetiln.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZiZ2NweGtpd2JsaWRqamV0aWxuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5NjYzODcsImV4cCI6MjExMTU0MjM4N30.qxxYy00Tg5KPB17j9fHcSRcy_k7hVxFx96ScQs6e0zA',{auth:{storage:window.sessionStorage,persistSession:true,autoRefreshToken:true}});
 const FALL='https://placehold.co/600x400/e1f8e8/26904e?text=Diet+Food';
-let cats=[],dishes=[],cur=null,img='',confCb=null,staff=[],staffOpen=false,backups=[],backupOpen=false,changes=[];
+let cats=[],dishes=[],cur=null,img='',confCb=null,staff=[],staffOpen=false,backups=[],backupOpen=false,changes=[],staffLoaded=false,backupLoaded=false,staffErr=null,backupErr=null;
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>Number(n||0).toLocaleString('en-US');
-const ic=()=>{try{lucide.createIcons()}catch(e){}};
+let icT;const ic=()=>{cancelAnimationFrame(icT);icT=requestAnimationFrame(()=>{try{lucide.createIcons()}catch(e){}})};
 function modal(id,show){const e=$(id);e.classList.toggle('hidden',!show);e.classList.toggle('flex',show);ic()}
 function toast(m,t='success'){const c={success:'bg-grass-700',error:'bg-rose-600',warning:'bg-amber-600',info:'bg-grass-900'}[t];const d=document.createElement('div');d.className=`pointer-events-auto px-4 py-3 rounded-2xl shadow-xl text-sm font-bold text-white pop ${c}`;d.textContent=m;$('toasts').appendChild(d);setTimeout(()=>d.remove(),3000)}
 function confirmBox(t,m,cb){$('confTitle').textContent=t;$('confMsg').textContent=m;confCb=cb;modal('confModal',true)}
@@ -250,12 +250,12 @@ async function emailFor(n){const h=await crypto.subtle.digest('SHA-256',new Text
 let signup=false;
 function toggleMode(){signup=!signup;$('lBtn').textContent=signup?'إرسال طلب إنشاء حساب':'دخول إلى لوحة التحكم';$('lSwitch').textContent=signup?'لدي حساب — تسجيل الدخول':'طلب إنشاء حساب جديد';$('lErr').classList.add('hidden');$('lOk').classList.add('hidden')}
 async function login(e){e.preventDefault();$('lErr').classList.add('hidden');$('lOk').classList.add('hidden');
-  const name=$('lName').value.trim().replace(/\s+/g,' '),pw=$('lPass').value.trim();
+  const name=$('lName').value.trim().replace(/\s+/g,' '),pw=$('lPass').value.replace(/\s+/g,'');
   const fail=m=>{$('lErr').textContent=m;$('lErr').classList.remove('hidden')};
   if(signup){
     const {data,error}=await sb.functions.invoke('request-account',{body:{name,password:pw}});
     let msg=data?.error||'';
-    if(error){msg='تعذر إرسال الطلب';try{msg=(await error.context.json()).error||msg}catch(_){}}
+    if(error){console.error('request-account',error);msg='تعذر إرسال الطلب';try{const j=await error.context.json();msg=j.error||j.message||msg}catch(_){msg+=': '+(error.message||'')}}
     if(msg)return fail(msg);
     $('lOk').textContent='تم إرسال طلبك. يمكنك الدخول بعد موافقة المدير ومنحك الصلاحية.';$('lOk').classList.remove('hidden');$('lPass').value='';return}
   let error;
@@ -265,24 +265,26 @@ async function login(e){e.preventDefault();$('lErr').classList.add('hidden');$('
 async function startSession(s){
   if(me&&me.user_id===s.user.id)return;
   const {data,error}=await sb.from('staff_profiles').select('*').eq('user_id',s.user.id).maybeSingle();
-  if(error||!data||!data.is_active||data.status!=='approved'){await sb.auth.signOut();$('lErr').textContent=data&&data.status==='pending'?'حسابك بانتظار موافقة المدير ومنحك الصلاحية.':'هذا الحساب غير مفعّل أو لا يملك صلاحية.';$('lErr').classList.remove('hidden');return}
+  if(error||!data||!data.is_active||data.status!=='approved'){await sb.auth.signOut({scope:'local'});$('lErr').textContent=data&&data.status==='pending'?'حسابك بانتظار موافقة المدير ومنحك الصلاحية.':'هذا الحساب غير مفعّل أو لا يملك صلاحية.';$('lErr').classList.remove('hidden');return}
   me=data;$('login').classList.add('hidden');
   document.body.classList.remove('role-admin','role-editor','role-viewer');document.body.classList.add('role-'+me.role);
   $('userName').textContent=me.display_name;$('avatar').textContent=me.display_name[0].toUpperCase();$('userRole').textContent=ROLES[me.role];
   $('navStaff').classList.toggle('hidden',!can('staff'));
-  staffOpen=backupOpen=false;cur=null;await load();sb.rpc('touch_login');toast(`مرحباً بك يا ${me.display_name}`);if(can('staff'))loadStaff().then(updBadge);
+  staffOpen=backupOpen=false;cur=null;
+  const pre=can('staff')?[loadStaff().then(ok=>{if(ok)staffLoaded=true}),loadBackups().then(ok=>{if(ok)backupLoaded=true})]:[];
+  await load();sb.rpc('touch_login');toast(`مرحباً بك يا ${me.display_name}`);Promise.all(pre).then(updBadge);
 }
-const logout=()=>sb.auth.signOut();
+const logout=()=>sb.auth.signOut({scope:'local'});
 sb.auth.onAuthStateChange((ev,s)=>{
   if(s){if(ev==='SIGNED_IN'||ev==='INITIAL_SESSION')setTimeout(()=>startSession(s),0)}
-  else{me=null;$('login').classList.remove('hidden');cats=[];dishes=[]}
+  else{me=null;$('login').classList.remove('hidden');cats=[];dishes=[];staff=[];backups=[];staffLoaded=backupLoaded=false;staffErr=backupErr=null}
 });
 
 /* ===== البيانات ===== */
 async function load(){
-  const [c,d]=await Promise.all([sb.from('categories').select('*').order('sort_order'),sb.from('menu_items').select('*').order('sort_order').range(0,999)]);
+  const [c,d,ch]=await Promise.all([sb.from('categories').select('*').order('sort_order'),sb.from('menu_items').select('*').order('sort_order').range(0,999),sb.from('menu_changes').select('*').order('at',{ascending:false}).limit(8)]);
   if(c.error||d.error){toast('تعذر تحميل البيانات من قاعدة البيانات','error');return}
-  cats=c.data;dishes=d.data;const ch=await sb.from('menu_changes').select('*').order('at',{ascending:false}).limit(8);changes=ch.error?null:ch.data;render();
+  cats=c.data;dishes=d.data;changes=ch.error?null:ch.data;render();
 }
 const isOn=d=>d.is_available&&d.stock>0;
 const isLow=d=>d.stock>0&&d.stock<=d.low_stock_alert;
@@ -381,11 +383,19 @@ async function saveDish(e){e.preventDefault();
   modal('dishModal',false);cur=row.category_id;await load();toast(id?'تم تحديث الطبق بنجاح':'تمت إضافة الطبق بنجاح')}
 
 /* ===== الحسابات والصلاحيات (مدير فقط) ===== */
-async function loadStaff(){const r=await sb.from('staff_profiles').select('*').order('created_at');if(r.error)return false;staff=r.data;return true}
-async function openStaff(){if(!can('staff'))return;if(!await loadStaff())return toast('تعذر تحميل الحسابات','error');staffOpen=true;backupOpen=false;cur=null;render();closeSide()}
+const LOADING='<div class="bg-white rounded-3xl border border-grass-200 p-8 text-center text-sm font-bold text-grass-700">جارٍ التحميل...</div>';
+function dbErr(e,what){const c=e?.code||'',m=e?.message||'';
+  if(c==='42P01'||c==='PGRST205'||/does not exist|schema cache/i.test(m))return `جدول ${what} غير موجود في قاعدة البيانات — شغّل ملف setup-backups-changes.sql في سوبر بيس (${c})`;
+  if(c==='42501'||/permission denied|row-level security/i.test(m))return `لا توجد صلاحية لقراءة ${what} (سياسات RLS) — ${m}`;
+  return `تعذر تحميل ${what}: ${m||c||'خطأ غير معروف'}`}
+const errBox=(msg,retry)=>`<div class="bg-white rounded-3xl border border-rose-200 p-6 text-center space-y-3"><p class="text-sm font-bold text-rose-700 break-words">${esc(msg)}</p><button onclick="${retry}" class="px-4 py-2 rounded-xl gg text-white text-xs font-bold">إعادة المحاولة</button></div>`;
+async function loadStaff(){const r=await sb.from('staff_profiles').select('*').order('created_at');staffErr=r.error||null;if(r.error){console.error('staff_profiles',r.error);return false}staff=r.data;return true}
+async function openStaff(){if(!can('staff'))return;staffOpen=true;backupOpen=false;cur=null;render();closeSide();if(await loadStaff())staffLoaded=true;if(staffOpen){renderStaff();ic()}}
 const updBadge=()=>{const n=staff.filter(u=>u.status==='pending').length,b=$('staffBadge');if(b){b.textContent=n;b.classList.toggle('hidden',!n)}};
 const roleOpts=sel=>Object.entries(ROLES).map(([k,v])=>`<option value="${k}" ${sel===k?'selected':''}>${v}</option>`).join('');
 function renderStaff(){
+  if(staffErr&&!staffLoaded){$('staffList').innerHTML=errBox(dbErr(staffErr,'الحسابات'),'openStaff()');return}
+  if(!staffLoaded){$('staffList').innerHTML=LOADING;return}
   updBadge();
   const list=[...staff].sort((a,b)=>(b.status==='pending')-(a.status==='pending'));
   $('staffList').innerHTML=list.map(u=>{const self=u.user_id===me.user_id,dis=self?'disabled':'',pend=u.status==='pending';return `
@@ -413,9 +423,11 @@ async function staffAct(body,okMsg='تم الحفظ'){
 function delStaff(id){const u=staff.find(x=>x.user_id===id);confirmBox('حذف الحساب',`هل أنت متأكد من حذف حساب "${u.display_name}"؟ لا يمكن التراجع.`,()=>staffAct({action:'delete',user_id:id},'تم حذف الحساب'))}
 
 /* ===== النسخ الاحتياطي ===== */
-async function loadBackups(){const r=await sb.from('menu_backups').select('id,created_at,created_by,reason,categories_count,items_count').order('created_at',{ascending:false});if(r.error)return false;backups=r.data;return true}
-async function openBackups(){if(!can('staff'))return;if(!await loadBackups())return toast('لتفعيل النسخ الاحتياطي شغّل ملف setup-backups-changes.sql في سوبر بيس','error');backupOpen=true;staffOpen=false;cur=null;render();closeSide()}
+async function loadBackups(){const r=await sb.from('menu_backups').select('id,created_at,created_by,reason,categories_count,items_count').order('created_at',{ascending:false});backupErr=r.error||null;if(r.error){console.error('menu_backups',r.error);return false}backups=r.data;return true}
+async function openBackups(){if(!can('staff'))return;backupOpen=true;staffOpen=false;cur=null;render();closeSide();if(await loadBackups())backupLoaded=true;if(backupOpen){renderBackups();ic()}}
 function renderBackups(){
+  if(backupErr&&!backupLoaded){$('backupList').innerHTML=errBox(dbErr(backupErr,'النسخ الاحتياطي'),'openBackups()');return}
+  if(!backupLoaded){$('backupList').innerHTML=LOADING;return}
   $('backupList').innerHTML=backups.map((b,i)=>`<div class="bg-white rounded-2xl border border-grass-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"><div><div class="font-black text-sm">${esc(b.reason)} ${i===0?'<span class="text-[11px] font-extrabold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md">الأحدث</span>':''}</div><div class="text-xs text-grass-700 mt-0.5">بواسطة: <b>${esc(b.created_by||'-')}</b> • ${b.categories_count} أقسام • ${b.items_count} أطباق</div><div class="text-[11px] text-grass-500">${new Date(b.created_at).toLocaleString('ar-IQ')}</div></div>
   <div class="flex gap-2"><button onclick="restoreBk(${b.id})" class="px-3.5 py-2 rounded-xl gg text-white text-xs font-extrabold flex items-center gap-1.5"><i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>الرجوع لهذه النسخة</button><button onclick="delBk(${b.id})" title="حذف النسخة" class="p-2 rounded-xl bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white"><i data-lucide="trash-2" class="w-4 h-4"></i></button></div></div>`).join('')||'<div class="bg-white rounded-3xl border border-grass-200 p-8 text-center text-sm font-bold">لا توجد نسخ محفوظة بعد.</div>';
 }
