@@ -129,6 +129,7 @@ body{font-family:'Tajawal',sans-serif;background:radial-gradient(circle at 100% 
           <option value="all">جميع الحالات</option><option value="available">المتوفر فقط</option><option value="unavailable">غير المتوفر فقط</option><option value="low">أوشك على الانتهاء</option>
         </select>
       </div>
+      <div id="subTabs" class="flex flex-wrap gap-2"></div>
       <div id="dishGrid" class="grid grid-cols-3 gap-2 sm:gap-3"></div>
       <div id="dishEmpty" class="hidden bg-white rounded-3xl border border-grass-200 p-10 text-center">
         <h3 class="text-lg font-extrabold">لا توجد أطباق مطابقة</h3>
@@ -194,9 +195,10 @@ body{font-family:'Tajawal',sans-serif;background:radial-gradient(circle at 100% 
         </div>
         <div class="sm:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <div><label class="block text-[11px] font-bold mb-1">اسم الطبق *</label><input id="dName" required class="inp font-bold"></div>
-          <div><label class="block text-[11px] font-bold mb-1">القسم *</label><select id="dCat" required class="inp font-bold"></select></div>
+          <div><label class="block text-[11px] font-bold mb-1">القسم *</label><select id="dCat" required onchange="fillSubs()" class="inp font-bold"></select></div>
         </div>
       </div>
+      <div id="dSubWrap" class="hidden"><label class="block text-[11px] font-bold mb-1">الفرع *</label><select id="dSub" class="inp font-bold"></select></div>
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div><label class="block text-[11px] font-bold mb-1">السعر (د.ع) *</label><input id="dPrice" required inputmode="numeric" oninput="fmtInput(this)" dir="ltr" class="inp text-left font-black"></div>
         <div><label class="block text-[11px] font-bold mb-1">عدد الحبات المتوفرة *</label><input id="dStock" type="number" required min="0" value="15" class="inp font-black"></div>
@@ -240,7 +242,7 @@ body{font-family:'Tajawal',sans-serif;background:radial-gradient(circle at 100% 
 <script>
 const sb=supabase.createClient('https://fbgcpxkiwblidjjetiln.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZiZ2NweGtpd2JsaWRqamV0aWxuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5NjYzODcsImV4cCI6MjExMTU0MjM4N30.qxxYy00Tg5KPB17j9fHcSRcy_k7hVxFx96ScQs6e0zA',{auth:{storage:window.sessionStorage,persistSession:true,autoRefreshToken:true}});
 const FALL='https://placehold.co/600x400/e1f8e8/26904e?text=Diet+Food';
-let cats=[],dishes=[],cur=null,img='',confCb=null,staff=[],staffOpen=false,backups=[],backupOpen=false,changes=[],staffLoaded=false,backupLoaded=false,staffErr=null,backupErr=null;
+let cats=[],dishes=[],cur=null,img='',confCb=null,staff=[],staffOpen=false,backups=[],backupOpen=false,changes=[],subs=[],curSub=null,staffLoaded=false,backupLoaded=false,staffErr=null,backupErr=null;
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>Number(n||0).toLocaleString('en-US');
@@ -333,9 +335,9 @@ sb.auth.onAuthStateChange((ev,s)=>{
 
 /* ===== البيانات ===== */
 async function load(){
-  const [c,d,ch]=await Promise.all([sb.from('categories').select('*').order('sort_order'),sb.from('menu_items').select('*').order('sort_order').range(0,999),sb.from('menu_changes').select('*').order('at',{ascending:false}).limit(8)]);
+  const [c,d,ch,sr]=await Promise.all([sb.from('categories').select('*').order('sort_order'),sb.from('menu_items').select('*').order('sort_order').range(0,999),sb.from('menu_changes').select('*').order('at',{ascending:false}).limit(8),sb.from('subcategories').select('*').order('sort_order')]);
   if(c.error||d.error){toast('تعذر تحميل البيانات من قاعدة البيانات','error');return}
-  cats=c.data;dishes=d.data;changes=ch.error?null:ch.data;render();
+  cats=c.data;dishes=d.data;changes=ch.error?null:ch.data;subs=sr.error?[]:sr.data;render();
 }
 const isOn=d=>d.is_available&&d.stock>0;
 const isLow=d=>d.stock>0&&d.stock<=d.low_stock_alert;
@@ -350,21 +352,22 @@ function render(){
   $('sideCats').innerHTML=cats.map(c=>`<button onclick="openCat(${c.id})" class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-sm font-bold transition ${cur===c.id?'bg-grass-100 border border-grass-300':'text-grass-800 hover:bg-grass-50'}"><span class="truncate">${esc(c.name)}</span><span class="text-xs font-extrabold text-grass-600">${dishes.filter(d=>d.category_id===c.id).length}</span></button>`).join('');
   $('staffView').classList.toggle('hidden',!staffOpen);$('backupView').classList.toggle('hidden',!backupOpen);
   $('home').classList.toggle('hidden',!home);$('catView').classList.toggle('hidden',cur===null||staffOpen||backupOpen);
-  $('dToolbar').classList.toggle('hidden',inDraft);$('dishGrid').classList.toggle('hidden',inDraft);$('draftView').classList.toggle('hidden',!inDraft);if(inDraft)$('dishEmpty').classList.add('hidden');
+  $('dToolbar').classList.toggle('hidden',inDraft);$('subTabs').classList.toggle('hidden',inDraft);$('dishGrid').classList.toggle('hidden',inDraft);$('draftView').classList.toggle('hidden',!inDraft);if(inDraft)$('dishEmpty').classList.add('hidden');
   if(staffOpen)renderStaff();else if(backupOpen)renderBackups();else if(cur===null){renderCats();renderHomeCards()}else if(inDraft)renderDraft();else renderDishes();
   ic();
 }
 function goHome(){cur=null;staffOpen=backupOpen=false;render();closeSide()}
-function openCat(id){leaveDraft();cur=id;staffOpen=backupOpen=false;$('dSearch').value='';$('dFilter').value='all';render();closeSide()}
+function openCat(id){leaveDraft();cur=id;curSub=null;staffOpen=backupOpen=false;$('dSearch').value='';$('dFilter').value='all';render();closeSide()}
+function setSub(id){curSub=id;renderDishes();ic()}
 function toggleCats(){$('sideCats').classList.toggle('hidden');$('navCats').classList.toggle('open')}
 
 function renderCats(){
   const q=$('catSearch').value.trim().toLowerCase(),list=cats.filter(c=>!q||c.name.toLowerCase().includes(q));
-  $('catGrid').innerHTML=list.length?list.map(c=>`<div onclick="openCat(${c.id})" class="ccard rounded-2xl p-2 sm:p-3 cursor-pointer flex flex-col items-center justify-center text-center gap-1 min-h-[84px] relative">
+  $('catGrid').innerHTML=list.length?list.map((c,i)=>{const wide=i===list.length-1&&list.length%3===1;return `<div onclick="openCat(${c.id})" class="ccard rounded-2xl p-2 sm:p-3 cursor-pointer flex items-center justify-center text-center relative ${wide?'col-span-3 flex-row gap-3 min-h-[60px]':'flex-col gap-1 min-h-[84px]'}">
     <button data-need="edit" onclick="event.stopPropagation();editCat(${c.id})" title="تعديل القسم" class="absolute top-1 left-1 p-1 rounded-lg bg-grass-50 hover:bg-grass-100 text-grass-700"><i data-lucide="edit-2" class="w-3 h-3"></i></button>
     <div class="w-7 h-7 rounded-lg gg text-white flex items-center justify-center"><i data-lucide="utensils" class="w-3.5 h-3.5"></i></div>
     <h3 class="text-[11px] sm:text-sm font-black leading-tight line-clamp-2">${esc(c.name)}</h3>
-    <span class="text-[10px] font-bold text-grass-600">${dishes.filter(d=>d.category_id===c.id).length} أطباق</span></div>`).join(''):'<div class="col-span-3 bg-white rounded-3xl border border-grass-200 p-6 text-center font-bold text-sm">لا توجد أقسام مطابقة للبحث</div>';
+    <span class="text-[10px] font-bold text-grass-600">${dishes.filter(d=>d.category_id===c.id).length} أطباق</span></div>`}).join(''):'<div class="col-span-3 bg-white rounded-3xl border border-grass-200 p-6 text-center font-bold text-sm">لا توجد أقسام مطابقة للبحث</div>';
   ic();
 }
 function renderHomeCards(){
@@ -382,7 +385,10 @@ async function saveCat(e){e.preventDefault();
 
 function renderDishes(){
   const c=cats.find(x=>x.id===cur);if(!c)return;
-  const all=dishes.filter(d=>d.category_id===cur),q=$('dSearch').value.trim().toLowerCase(),f=$('dFilter').value;
+  const bs=subs.filter(x=>x.category_id===cur);if(curSub&&!bs.some(x=>x.id===curSub))curSub=null;
+  const tab=(id,t,n)=>`<button onclick="setSub(${id})" class="px-3.5 py-2 rounded-xl text-xs font-extrabold border transition ${curSub===id?'gg text-white border-transparent shadow-md':'bg-white text-grass-800 border-grass-200 hover:bg-grass-50'}">${esc(t)} <span class="opacity-70">${n}</span></button>`;
+  $('subTabs').innerHTML=bs.length?tab(null,'الكل',dishes.filter(d=>d.category_id===cur).length)+bs.map(x=>tab(x.id,x.name,dishes.filter(d=>d.subcategory_id===x.id).length)).join(''):'';
+  const all=dishes.filter(d=>d.category_id===cur&&(!curSub||d.subcategory_id===curSub)),q=$('dSearch').value.trim().toLowerCase(),f=$('dFilter').value;
   $('catTitle').textContent=c.name;$('catCount').textContent=`(${all.length} أطباق)`;
   const list=all.filter(d=>(!q||d.name.toLowerCase().includes(q)||(d.description||'').toLowerCase().includes(q))&&(f==='all'||(f==='available'&&isOn(d))||(f==='unavailable'&&!isOn(d))||(f==='low'&&isLow(d))));
   $('dishEmpty').classList.toggle('hidden',list.length>0);
@@ -529,11 +535,12 @@ function publishDraft(){
 function setImg(u){img=u||'';$('dPrev').src=img||'https://placehold.co/200x160/e1f8e8/26904e?text=Diet+Food';$('dClear').classList.toggle('hidden',!img)}
 const clearImg=()=>setImg('');
 function fmtInput(i){const r=i.value.replace(/\D/g,'');i.value=r?Number(r).toLocaleString('en-US'):''}
+function fillSubs(sel){const l=subs.filter(x=>x.category_id===+$('dCat').value);$('dSubWrap').classList.toggle('hidden',!l.length);$('dSub').innerHTML=l.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('');if(sel)$('dSub').value=sel}
 function openDish(id=null){
   $('dCat').innerHTML=cats.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('');
   const d=id?dishes.find(x=>x.id===id):null;
   $('dTitle').textContent=d?'تعديل الطبق':'إضافة طبق جديد';
-  $('dId').value=d?d.id:'';$('dName').value=d?d.name:'';$('dCat').value=d?d.category_id:cur;
+  $('dId').value=d?d.id:'';$('dName').value=d?d.name:'';$('dCat').value=d?d.category_id:cur;fillSubs(d?d.subcategory_id:curSub);
   $('dPrice').value=d?fmt(d.price):'';$('dStock').value=d?d.stock:15;$('dLow').value=d?d.low_stock_alert:3;
   $('dDesc').value=d?.description||'';$('dAvail').checked=d?d.is_available:true;setImg(d?.image_url);
   modal('dishModal',true);
@@ -545,7 +552,7 @@ function upImg(e){const f=e.target.files[0];if(!f)return;const im=new Image();
   im.src=URL.createObjectURL(f);e.target.value=''}
 async function saveDish(e){e.preventDefault();
   const id=$('dId').value,row={name:$('dName').value.trim(),category_id:+$('dCat').value,price:parseInt($('dPrice').value.replace(/\D/g,''))||0,
-    stock:Math.max(0,+$('dStock').value||0),low_stock_alert:Math.max(1,+$('dLow').value||3),description:$('dDesc').value.trim()||null,image_url:img||null,is_available:$('dAvail').checked};
+    stock:Math.max(0,+$('dStock').value||0),low_stock_alert:Math.max(1,+$('dLow').value||3),description:$('dDesc').value.trim()||null,image_url:img||null,is_available:$('dAvail').checked,subcategory_id:$('dSubWrap').classList.contains('hidden')?null:(+$('dSub').value||null)};
   $('dSave').disabled=true;let r;
   if(id)r=await sb.from('menu_items').update(row).eq('id',id);
   else{row.sort_order=Math.max(0,...dishes.map(d=>d.sort_order))+1;r=await sb.from('menu_items').insert(row)}
@@ -610,7 +617,7 @@ function delBk(id){confirmBox('حذف النسخة','هل تريد حذف هذه
 function exportExcel(){
   if(!window.XLSX)return toast('تعذر تحميل مكتبة Excel، تحقق من الاتصال','error');
   const rows=[['القسم','اسم الطبق','السعر (د.ع)']];
-  cats.forEach(c=>dishes.filter(d=>d.category_id===c.id).forEach(d=>rows.push([c.name,d.name,d.price])));
+  cats.forEach(c=>dishes.filter(d=>d.category_id===c.id).forEach(d=>rows.push([c.name+(d.subcategory_id?' - '+(subs.find(x=>x.id===d.subcategory_id)?.name||''):''),d.name,d.price])));
   const ws=XLSX.utils.aoa_to_sheet(rows);ws['!cols']=[{wch:22},{wch:44},{wch:14}];
   const wb=XLSX.utils.book_new();wb.Workbook={Views:[{RTL:true}]};XLSX.utils.book_append_sheet(wb,ws,'المنيو');
   XLSX.writeFile(wb,`menu-${new Date().toISOString().slice(0,10)}.xlsx`);closeSide();toast('تم تصدير المنيو إلى Excel');
