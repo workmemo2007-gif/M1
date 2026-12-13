@@ -20,6 +20,7 @@ body{font-family:'Tajawal',sans-serif;background:radial-gradient(circle at 100% 
 .ccard{background:#fff;border:1.5px solid #e1f8e8;transition:all .22s ease}
 .ccard:hover{transform:translateY(-2px);border-color:#35b063;box-shadow:0 14px 28px -12px rgba(38,144,78,.16)}
 .gg{background:linear-gradient(135deg,#217240 0%,#26904e 45%,#35b063 100%)}
+.ai-grad{background:linear-gradient(135deg,#4f46e5 0%,#7c3aed 55%,#db2777 100%)}
 @keyframes pop{0%{opacity:0;transform:scale(.96) translateY(8px)}100%{opacity:1;transform:none}}
 .pop{animation:pop .2s ease-out forwards}
 .inp{width:100%;padding:.55rem .75rem;border-radius:.75rem;background:#f2fcf5;border:1px solid #c3efd2;font-size:.85rem}
@@ -103,7 +104,7 @@ body{font-family:'Tajawal',sans-serif;background:radial-gradient(circle at 100% 
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 sm:p-5 rounded-3xl border border-grass-200/80">
         <div>
           <h2 class="text-lg sm:text-xl font-black flex items-center gap-2"><span class="w-2.5 h-6 rounded-full gg inline-block"></span>أقسام منيو دايت فود (Diet Food)</h2>
-          <p class="text-xs sm:text-sm text-grass-700/80 mt-0.5">اختر قسماً لعرض وإدارة الأطباق وعدد الحبات</p>
+          <p class="text-xs sm:text-sm text-grass-700/80 mt-0.5">اختر قسماً لعرض وإدارة الأطباق وعدد الحبات وتوحيد الصور بالذكاء الاصطناعي</p>
         </div>
         <div class="relative w-full sm:w-64"><i data-lucide="search" class="w-4 h-4 text-grass-500 absolute right-3.5 top-1/2 -translate-y-1/2"></i><input id="catSearch" oninput="renderCats()" placeholder="ابحث عن قسم..." class="inp pr-10"></div>
       </div>
@@ -116,11 +117,20 @@ body{font-family:'Tajawal',sans-serif;background:radial-gradient(circle at 100% 
 
     <!-- أطباق القسم -->
     <section id="catView" class="hidden space-y-5">
-      <div class="bg-white p-4 sm:p-5 rounded-3xl border border-grass-200 flex items-center gap-3">
-        <button onclick="goHome()" class="p-2.5 rounded-xl bg-grass-100 hover:bg-grass-200 text-grass-800 flex items-center gap-1.5 text-sm font-bold shrink-0"><i data-lucide="arrow-right" class="w-4 h-4"></i>الأقسام</button>
-        <div class="h-8 w-px bg-grass-200"></div>
-        <div><div class="flex items-center gap-2"><h2 id="catTitle" class="text-lg sm:text-2xl font-black"></h2><span id="catCount" class="text-xs font-bold text-grass-700"></span></div><p class="text-xs text-grass-600">إدارة الأطباق والأسعار وعدد الحبات</p></div>
+      <div class="bg-white p-4 sm:p-5 rounded-3xl border border-grass-200 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <button onclick="goHome()" class="p-2.5 rounded-xl bg-grass-100 hover:bg-grass-200 text-grass-800 flex items-center gap-1.5 text-sm font-bold shrink-0"><i data-lucide="arrow-right" class="w-4 h-4"></i>الأقسام</button>
+          <div class="h-8 w-px bg-grass-200"></div>
+          <div><div class="flex items-center gap-2"><h2 id="catTitle" class="text-lg sm:text-2xl font-black"></h2><span id="catCount" class="text-xs font-bold text-grass-700"></span></div><p class="text-xs text-grass-600">إدارة الأطباق والأسعار وتوحيد هوية الصور بالذكاء الاصطناعي</p></div>
+        </div>
+        <!-- زر الذكاء الاصطناعي لرفع صور المرجع الخاصة بالقسم -->
+        <button data-need="edit" onclick="openRefModal()" class="px-4 py-2.5 rounded-2xl ai-grad text-white text-xs sm:text-sm font-black shadow-lg hover:opacity-95 transition flex items-center gap-2 shrink-0">
+          <i data-lucide="sparkles" class="w-4 h-4"></i>
+          <span>صور المرجع AI</span>
+          <span id="refBadge" class="px-2 py-0.5 rounded-lg bg-white/20 text-[11px] font-black">0/4</span>
+        </button>
       </div>
+
       <div id="dToolbar" class="flex flex-col sm:flex-row items-stretch gap-2.5">
         <div class="relative flex-1"><i data-lucide="search" class="w-4 h-4 text-grass-500 absolute right-3.5 top-1/2 -translate-y-1/2"></i><input id="dSearch" oninput="renderDishes()" placeholder="ابحث عن اسم الطبق أو الوصف في هذا القسم..." class="inp pr-10 py-3 rounded-2xl bg-white"></div>
         <button data-need="edit" onclick="openDish()" class="px-4 py-3 rounded-2xl gg text-white text-sm font-black shadow-md flex items-center justify-center gap-1.5 shrink-0"><i data-lucide="plus-circle" class="w-4 h-4"></i>إضافة طبق</button>
@@ -147,6 +157,7 @@ body{font-family:'Tajawal',sans-serif;background:radial-gradient(circle at 100% 
         <div id="draftList" class="space-y-2"></div>
       </div>
     </section>
+
     <!-- الحسابات والصلاحيات -->
     <section id="staffView" class="hidden space-y-4">
       <div class="bg-white p-4 sm:p-5 rounded-3xl border border-grass-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -186,14 +197,17 @@ body{font-family:'Tajawal',sans-serif;background:radial-gradient(circle at 100% 
     <div class="p-5 space-y-3.5 max-h-[85vh] overflow-y-auto">
       <input type="hidden" id="dId">
       <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center bg-grass-50/70 p-3 rounded-2xl border border-grass-200/80">
-        <div class="sm:col-span-4 flex items-center gap-2.5">
+        <div class="sm:col-span-5 flex items-center gap-2.5">
           <div class="relative w-24 h-20 rounded-xl overflow-hidden bg-white border border-grass-200 shrink-0">
             <img id="dPrev" class="w-full h-full object-cover" alt="">
             <button type="button" id="dClear" onclick="clearImg()" class="hidden absolute top-1 left-1 p-1 rounded-md bg-rose-600 text-white"><i data-lucide="x" class="w-3 h-3"></i></button>
           </div>
-          <label class="cursor-pointer flex-1 py-2 px-2.5 rounded-xl bg-white hover:bg-grass-100 border border-dashed border-grass-400 text-center"><span class="block text-[11px] font-extrabold">صورة الطبق</span><span class="block text-[10px] text-grass-600">اختر ملف</span><input type="file" accept="image/*" class="hidden" onchange="upImg(event)"></label>
+          <div class="flex-1 space-y-1.5">
+            <label class="cursor-pointer block py-1.5 px-2.5 rounded-xl bg-white hover:bg-grass-100 border border-dashed border-grass-400 text-center"><span class="block text-[11px] font-extrabold">صورة الطبق</span><span class="block text-[10px] text-grass-600">اختر ملف</span><input type="file" accept="image/*" class="hidden" onchange="upImg(event)"></label>
+            <button type="button" onclick="aiFromDishModal()" class="w-full py-1.5 px-2 rounded-xl ai-grad text-white text-[10px] font-black flex items-center justify-center gap-1 shadow-sm"><i data-lucide="wand-2" class="w-3 h-3"></i>توحيد بالذكاء AI</button>
+          </div>
         </div>
-        <div class="sm:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <div class="sm:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <div><label class="block text-[11px] font-bold mb-1">اسم الطبق *</label><input id="dName" required class="inp font-bold"></div>
           <div><label class="block text-[11px] font-bold mb-1">القسم *</label><select id="dCat" required onchange="fillSubs()" class="inp font-bold"></select></div>
         </div>
@@ -212,6 +226,98 @@ body{font-family:'Tajawal',sans-serif;background:radial-gradient(circle at 100% 
       <div class="flex justify-end gap-2.5"><button type="button" onclick="modal('dishModal',false)" class="px-4 py-2 rounded-xl bg-grass-100 text-grass-800 text-sm font-bold">إلغاء</button><button id="dSave" class="px-5 py-2 rounded-xl gg text-white text-sm font-bold shadow-lg">حفظ الطبق</button></div>
     </div>
   </form>
+</div>
+
+<!-- ===== نافذة صور المرجع للقسم (AI Reference Models) ===== -->
+<div id="refModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-grass-950/70">
+  <div class="bg-white w-full max-w-xl rounded-3xl shadow-2xl overflow-hidden pop">
+    <div class="px-6 py-4 ai-grad text-white flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <i data-lucide="sparkles" class="w-5 h-5"></i>
+        <div>
+          <h3 class="text-base sm:text-lg font-black">صور المرجع القياسية للقسم</h3>
+          <p id="refCatSub" class="text-[11px] text-white/85"></p>
+        </div>
+      </div>
+      <button type="button" onclick="modal('refModal',false)" class="p-1.5 rounded-xl bg-white/15 hover:bg-white/25"><i data-lucide="x" class="w-5 h-5"></i></button>
+    </div>
+    <div class="p-5 space-y-4">
+      <div class="p-3.5 rounded-2xl bg-indigo-50/80 border border-indigo-200 text-xs text-indigo-950 leading-relaxed">
+        <b>كيف يعمل توحيد الهوية مجاناً؟</b> ارفع من <b>صورة واحدة وحتى 4 صور مرجعية</b> تمثل الستايل المعتمد لهذا القسم. يقوم الذكاء الاصطناعي بتحليل <b>شكل ولون الإناء، الطاولة، زاوية التصوير والإضاءة، والأبعاد</b> ثم يولّد نموذجين مطابقين لطبقك.
+      </div>
+      <div id="refGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+      <div class="flex items-center justify-between pt-2 border-t border-grass-100">
+        <span id="refStatusTxt" class="text-xs font-bold text-grass-700"></span>
+        <button type="button" onclick="modal('refModal',false)" class="px-5 py-2.5 rounded-xl gg text-white text-sm font-black shadow-md">تم وحفظ المرجع</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== نافذة توليد واختيار نموذجين للطبق (AI Studio) ===== -->
+<div id="aiDishModal" class="fixed inset-0 z-[55] hidden items-center justify-center p-3 sm:p-4 bg-grass-950/75 overflow-y-auto">
+  <div class="bg-white w-full max-w-3xl rounded-3xl shadow-2xl overflow-hidden pop my-auto">
+    <div class="px-6 py-4 ai-grad text-white flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <i data-lucide="wand-2" class="w-5 h-5"></i>
+        <div>
+          <h3 id="aiModalTitle" class="text-base sm:text-lg font-black">توحيد صورة الطبق بالذكاء الاصطناعي</h3>
+          <p class="text-[11px] text-white/85">تطابق تام مع الإناء، اللون، الطاولة، الزاوية، الإضاءة والأبعاد</p>
+        </div>
+      </div>
+      <button type="button" onclick="modal('aiDishModal',false)" class="p-1.5 rounded-xl bg-white/15 hover:bg-white/25"><i data-lucide="x" class="w-5 h-5"></i></button>
+    </div>
+
+    <div class="p-5 space-y-4 max-h-[85vh] overflow-y-auto">
+      <!-- شريط المقارنة السريعة: صورة الطبق الأصلية + صور المرجع -->
+      <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 p-3 rounded-2xl bg-grass-50 border border-grass-200 items-center">
+        <div class="sm:col-span-4 flex items-center gap-3">
+          <img id="aiOrigImg" class="w-20 h-16 rounded-xl object-cover border border-grass-300 bg-white shrink-0" alt="">
+          <div class="min-w-0">
+            <span class="text-[10px] font-extrabold text-grass-700 block">الصورة الأصلية للطبق</span>
+            <h4 id="aiDishName" class="text-xs sm:text-sm font-black truncate"></h4>
+          </div>
+        </div>
+        <div class="sm:col-span-8">
+          <span class="text-[10px] font-extrabold text-indigo-700 block mb-1.5">نماذج المرجع المعتمدة للقسم:</span>
+          <div id="aiRefsPreview" class="flex items-center gap-2 overflow-x-auto pb-1"></div>
+        </div>
+      </div>
+
+      <!-- حالة التحميل -->
+      <div id="aiLoadingBox" class="hidden py-10 px-4 text-center space-y-3 bg-indigo-50/50 rounded-3xl border border-indigo-100">
+        <div class="w-14 h-14 rounded-2xl ai-grad text-white flex items-center justify-center mx-auto animate-pulse shadow-lg">
+          <i data-lucide="sparkles" class="w-7 h-7"></i>
+        </div>
+        <h4 id="aiLoadStepTitle" class="text-base font-black text-indigo-950">جارٍ تحليل المرجع والطبق وتوليد نموذجين...</h4>
+        <p id="aiLoadStepDesc" class="text-xs text-indigo-800/80 max-w-md mx-auto">المرحلة 1: قراءة شكل الإناء ولونه والطاولة والإضاءة من صور المرجع ومكونات الطبق الأصلي...</p>
+      </div>
+
+      <!-- رسالة الخطأ إن وجدت -->
+      <div id="aiErrBox" class="hidden p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold text-center space-y-2">
+        <p id="aiErrText"></p>
+        <button type="button" onclick="runAiGeneration()" class="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-black">إعادة المحاولة</button>
+      </div>
+
+      <!-- عرض النموذجين للاختيار -->
+      <div id="aiResultsBox" class="hidden space-y-3">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-black text-grass-900">اختر النموذج الأنسب لاعتماده كصورة رسمية للطبق:</span>
+          <button type="button" onclick="runAiGeneration()" class="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-black flex items-center gap-1.5">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>توليد نموذجين آخرين
+          </button>
+        </div>
+        <div id="aiVariantsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+      </div>
+
+      <div class="flex items-center justify-end gap-2.5 pt-2 border-t border-grass-100">
+        <button type="button" onclick="modal('aiDishModal',false)" class="px-4 py-2.5 rounded-xl bg-grass-100 text-grass-800 text-sm font-bold">إغلاق</button>
+        <button type="button" id="aiApplyBtn" disabled onclick="applySelectedAiVariant()" class="px-6 py-2.5 rounded-xl gg text-white text-sm font-black shadow-lg disabled:opacity-40 flex items-center gap-2">
+          <i data-lucide="check-circle-2" class="w-4 h-4"></i>اعتماد الصورة المختارة وحفظها
+        </button>
+      </div>
+    </div>
+  </div>
 </div>
 
 <!-- معاينة الزبون -->
@@ -241,6 +347,7 @@ body{font-family:'Tajawal',sans-serif;background:radial-gradient(circle at 100% 
 
 <script>
 const sb=supabase.createClient('https://fbgcpxkiwblidjjetiln.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZiZ2NweGtpd2JsaWRqamV0aWxuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5NjYzODcsImV4cCI6MjExMTU0MjM4N30.qxxYy00Tg5KPB17j9fHcSRcy_k7hVxFx96ScQs6e0zA',{auth:{storage:window.sessionStorage,persistSession:true,autoRefreshToken:true}});
+const GEMINI_API_KEY='AQ.Ab8RN6JN00qE3vUjsBMS27zqIatiDQc0-UlJXpr4qiv2yhhi1A';
 const FALL='https://placehold.co/600x400/e1f8e8/26904e?text=Diet+Food';
 let cats=[],dishes=[],cur=null,img='',confCb=null,staff=[],staffOpen=false,backups=[],backupOpen=false,changes=[],subs=[],curSub=null,staffLoaded=false,backupLoaded=false,staffErr=null,backupErr=null;
 const $=i=>document.getElementById(i);
@@ -248,7 +355,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const fmt=n=>Number(n||0).toLocaleString('en-US');
 let icT;const ic=()=>{cancelAnimationFrame(icT);icT=requestAnimationFrame(()=>{try{lucide.createIcons()}catch(e){}})};
 function modal(id,show){const e=$(id);e.classList.toggle('hidden',!show);e.classList.toggle('flex',show);ic()}
-function toast(m,t='success'){const c={success:'bg-grass-700',error:'bg-rose-600',warning:'bg-amber-600',info:'bg-grass-900'}[t];const d=document.createElement('div');d.className=`pointer-events-auto px-4 py-3 rounded-2xl shadow-xl text-sm font-bold text-white pop ${c}`;d.textContent=m;$('toasts').appendChild(d);setTimeout(()=>d.remove(),3000)}
+function toast(m,t='success'){const c={success:'bg-grass-700',error:'bg-rose-600',warning:'bg-amber-600',info:'bg-grass-900'}[t];const d=document.createElement('div');d.className=`pointer-events-auto px-4 py-3 rounded-2xl shadow-xl text-sm font-bold text-white pop ${c}`;d.textContent=m;$('toasts').appendChild(d);setTimeout(()=>d.remove(),3200)}
 function confirmBox(t,m,cb){$('confTitle').textContent=t;$('confMsg').textContent=m;confCb=cb;modal('confModal',true)}
 $('confOk').onclick=()=>{modal('confModal',false);confCb&&confCb()};
 function toggleSide(){const s=$('side'),o=s.classList.contains('translate-x-full');s.classList.toggle('translate-x-full',!o);$('backdrop').classList.toggle('hidden',!o)}
@@ -363,8 +470,9 @@ function toggleCats(){$('sideCats').classList.toggle('hidden');$('navCats').clas
 
 function renderCats(){
   const q=$('catSearch').value.trim().toLowerCase(),list=cats.filter(c=>!q||c.name.toLowerCase().includes(q));
-  $('catGrid').innerHTML=list.length?list.map((c,i)=>{const wide=i===list.length-1&&list.length%3===1;return `<div onclick="openCat(${c.id})" class="ccard rounded-2xl p-2 sm:p-3 cursor-pointer flex items-center justify-center text-center relative ${wide?'col-span-3 flex-row gap-3 min-h-[60px]':'flex-col gap-1 min-h-[84px]'}">
+  $('catGrid').innerHTML=list.length?list.map((c,i)=>{const wide=i===list.length-1&&list.length%3===1;const rc=getCatRefs(c.id).length;return `<div onclick="openCat(${c.id})" class="ccard rounded-2xl p-2 sm:p-3 cursor-pointer flex items-center justify-center text-center relative ${wide?'col-span-3 flex-row gap-3 min-h-[60px]':'flex-col gap-1 min-h-[84px]'}">
     <button data-need="edit" onclick="event.stopPropagation();editCat(${c.id})" title="تعديل القسم" class="absolute top-1 left-1 p-1 rounded-lg bg-grass-50 hover:bg-grass-100 text-grass-700"><i data-lucide="edit-2" class="w-3 h-3"></i></button>
+    ${rc?`<span title="يحتوي على ${rc} صور مرجع AI" class="absolute top-1 right-1 px-1.5 py-0.5 rounded-md bg-indigo-100 text-indigo-700 text-[9px] font-black flex items-center gap-0.5"><i data-lucide="sparkles" class="w-2.5 h-2.5"></i>${rc}</span>`:''}
     <div class="w-7 h-7 rounded-lg gg text-white flex items-center justify-center"><i data-lucide="utensils" class="w-3.5 h-3.5"></i></div>
     <h3 class="text-[11px] sm:text-sm font-black leading-tight line-clamp-2">${esc(c.name)}</h3>
     <span class="text-[10px] font-bold text-grass-600">${dishes.filter(d=>d.category_id===c.id).length} أطباق</span></div>`}).join(''):'<div class="col-span-3 bg-white rounded-3xl border border-grass-200 p-6 text-center font-bold text-sm">لا توجد أقسام مطابقة للبحث</div>';
@@ -385,6 +493,7 @@ async function saveCat(e){e.preventDefault();
 
 function renderDishes(){
   const c=cats.find(x=>x.id===cur);if(!c)return;
+  updateRefBadge();
   const bs=subs.filter(x=>x.category_id===cur);if(curSub&&!bs.some(x=>x.id===curSub))curSub=null;
   const tab=(id,t,n)=>`<button onclick="setSub(${id})" class="px-3.5 py-2 rounded-xl text-xs font-extrabold border transition ${curSub===id?'gg text-white border-transparent shadow-md':'bg-white text-grass-800 border-grass-200 hover:bg-grass-50'}">${esc(t)} <span class="opacity-70">${n}</span></button>`;
   $('subTabs').innerHTML=bs.length?tab(null,'الكل',dishes.filter(d=>d.category_id===cur).length)+bs.map(x=>tab(x.id,x.name,dishes.filter(d=>d.subcategory_id===x.id).length)).join(''):'';
@@ -395,13 +504,18 @@ function renderDishes(){
   $('dishGrid').innerHTML=list.map(d=>{const on=isOn(d),out=d.stock<=0,b='p-1 rounded-md border';return `
   <article class="bg-white rounded-2xl border border-grass-200/90 overflow-hidden flex flex-col justify-between hover:shadow-md hover:border-grass-400 transition ${on?'':'opacity-80'}">
     <div class="relative h-20 sm:h-28 bg-grass-50"><img src="${esc(d.image_url||FALL)}" loading="lazy" onerror="this.src='${FALL}'" alt="${esc(d.name)}" class="w-full h-full object-cover ${on?'':'grayscale-[60%]'}">
-      <span class="absolute top-1 right-1 text-[9px] font-extrabold px-1.5 py-0.5 rounded-md text-white ${on?'bg-grass-600':'bg-rose-600'}">${out?'نفدت':d.is_available?'متوفر':'متوقف'}</span></div>
+      <span class="absolute top-1 right-1 text-[9px] font-extrabold px-1.5 py-0.5 rounded-md text-white ${on?'bg-grass-600':'bg-rose-600'}">${out?'نفدت':d.is_available?'متوفر':'متوقف'}</span>
+      <button data-need="edit" onclick="openAiDishStudio(${d.id})" title="توحيد الصورة بالذكاء الاصطناعي حسب المرجع" class="absolute bottom-1 left-1 px-1.5 py-1 rounded-lg ai-grad text-white text-[9px] font-black shadow-md flex items-center gap-1 hover:scale-105 transition">
+        <i data-lucide="wand-2" class="w-3 h-3"></i><span class="hidden sm:inline">AI</span>
+      </button>
+    </div>
     <div class="p-1.5 sm:p-2.5 space-y-1">
       <h3 class="text-[11px] sm:text-sm font-black leading-tight line-clamp-2 min-h-[2rem]">${esc(d.name)}</h3>
       <div class="flex items-center justify-between"><span class="text-[11px] sm:text-sm font-black text-grass-700">${fmt(d.price)}</span><span class="text-[10px] font-bold ${isLow(d)?'text-amber-700':out?'text-rose-600':'text-grass-600'}">${d.stock} حبة</span></div>
       <div class="flex items-center justify-between gap-0.5">
         <button data-need="edit" onclick="dec(${d.id})" title="خصم حبة" class="${b} border-grass-200 bg-grass-50 text-[10px] font-black px-1.5">-1</button>
         <button data-need="edit" onclick="toggleAvail(${d.id})" title="تبديل التوفر" class="${b} border-grass-200 bg-grass-50"><i data-lucide="${d.is_available?'toggle-right':'toggle-left'}" class="w-3.5 h-3.5 ${d.is_available?'text-grass-600':'text-rose-500'}"></i></button>
+        <button data-need="edit" onclick="openAiDishStudio(${d.id})" title="توحيد الصورة بالذكاء الاصطناعي" class="${b} border-indigo-200 bg-indigo-50 text-indigo-700"><i data-lucide="sparkles" class="w-3.5 h-3.5"></i></button>
         <button data-need="edit" onclick="openDish(${d.id})" title="تعديل" class="${b} border-grass-200 bg-emerald-50 text-grass-700"><i data-lucide="edit-3" class="w-3.5 h-3.5"></i></button>
         <button data-need="delete" onclick="delDish(${d.id})" title="حذف" class="${b} border-rose-100 bg-rose-50 text-rose-600"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
       </div></div></article>`}).join('');
@@ -414,6 +528,311 @@ function toggleAvail(id){const d=dishes.find(x=>x.id===id);patch(id,{is_availabl
 function delDish(id){const d=dishes.find(x=>x.id===id);confirmBox('حذف الطبق',`هل أنت متأكد من حذف "${d.name}"؟ لا يمكن التراجع عن الحذف.`,async()=>{
   const {error}=await sb.from('menu_items').delete().eq('id',id);if(error)return toast('تعذر حذف الطبق','error');await load();toast('تم حذف الطبق','info')})}
 
+/* ===== الذكاء الاصطناعي المجاني (Gemini 2.5 Flash للتحليل + Pollinations لتوليد الصور) ===== */
+const REF_KEY='dietfood_ai_refs_v1';
+function loadAllRefs(){try{return JSON.parse(localStorage.getItem(REF_KEY)||'{}')}catch(_){return {}}}
+function getCatRefs(catId){const all=loadAllRefs();return Array.isArray(all[catId])?all[catId]:[]}
+function saveCatRefs(catId,arr){const all=loadAllRefs();all[catId]=arr.slice(0,4);localStorage.setItem(REF_KEY,JSON.stringify(all));updateRefBadge()}
+function updateRefBadge(){
+  if(cur===null)return;
+  const n=getCatRefs(cur).length;
+  const b=$('refBadge');if(b)b.textContent=`${n}/4`;
+}
+function openRefModal(){
+  if(!can('edit')||cur===null)return;
+  const c=cats.find(x=>x.id===cur);
+  $('refCatSub').textContent=`قسم: ${c?c.name:''} (بحد أقصى 4 صور مرجعية)`;
+  renderRefGrid();
+  modal('refModal',true);
+}
+function renderRefGrid(){
+  const refs=getCatRefs(cur);
+  let html='';
+  for(let i=0;i<4;i++){
+    if(refs[i]){
+      html+=`<div class="relative aspect-[4/3] rounded-2xl overflow-hidden border-2 border-indigo-400 bg-grass-50 group shadow-sm">
+        <img src="${esc(refs[i])}" class="w-full h-full object-cover" alt="مرجع ${i+1}">
+        <span class="absolute top-1.5 right-1.5 px-2 py-0.5 rounded-md bg-indigo-600/90 text-white text-[10px] font-black">مرجع ${i+1}</span>
+        <button type="button" onclick="removeRefImg(${i})" title="حذف الصورة" class="absolute top-1.5 left-1.5 p-1.5 rounded-lg bg-rose-600 text-white shadow hover:bg-rose-700">
+          <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+        </button>
+      </div>`;
+    }else{
+      html+=`<label class="cursor-pointer aspect-[4/3] rounded-2xl border-2 border-dashed border-indigo-300 hover:border-indigo-500 bg-indigo-50/40 hover:bg-indigo-50 flex flex-col items-center justify-center p-3 text-center transition">
+        <div class="w-9 h-9 rounded-xl bg-indigo-100 text-indigo-600 flex items-center justify-center mb-1.5"><i data-lucide="image-plus" class="w-5 h-5"></i></div>
+        <span class="text-xs font-black text-indigo-900">إضافة مرجع ${i+1}</span>
+        <span class="text-[10px] text-indigo-600 mt-0.5">PNG / JPG / WEBP</span>
+        <input type="file" accept="image/*" multiple class="hidden" onchange="uploadRefImgs(event)">
+      </label>`;
+    }
+  }
+  $('refGrid').innerHTML=html;
+  $('refStatusTxt').textContent=refs.length?`تم حفظ ${refs.length} من 4 صور مرجعية لهذا القسم وجاهزة للتطبيق`:'لم يتم رفع أي صورة مرجعية لهذا القسم بعد (ارفع 1 على الأقل)';
+  ic();
+}
+async function uploadRefImgs(e){
+  const files=[...(e.target.files||[])];e.target.value='';
+  if(!files.length)return;
+  const refs=getCatRefs(cur);
+  const slots=4-refs.length;
+  if(slots<=0)return toast('الحد الأقصى هو 4 صور مرجعية للقسم','warning');
+  const toUpload=files.slice(0,slots);
+  toast('جارٍ رفع صور المرجع...','info');
+  for(const f of toUpload){
+    const url=await compressUpload(f);
+    if(url)refs.push(url);
+  }
+  saveCatRefs(cur,refs);
+  renderRefGrid();
+  toast('تم حفظ صور المرجع بنجاح');
+}
+function removeRefImg(idx){
+  const refs=getCatRefs(cur);
+  refs.splice(idx,1);
+  saveCatRefs(cur,refs);
+  renderRefGrid();
+  toast('تم حذف صورة المرجع','info');
+}
+
+/* تحويل رابط صورة إلى Base64 لإرسالها إلى Gemini 2.5 Flash */
+async function urlToInlineData(url){
+  const res=await fetch(url);
+  if(!res.ok)throw new Error('تعذر قراءة الصورة');
+  const blob=await res.blob();
+  return new Promise((resolve,reject)=>{
+    const reader=new FileReader();
+    reader.onloadend=()=>{
+      const dataUrl=reader.result;
+      const comma=dataUrl.indexOf(',');
+      const mime=dataUrl.slice(5,comma).split(';')[0]||'image/jpeg';
+      resolve({inline_data:{mime_type:mime,data:dataUrl.slice(comma+1)}});
+    };
+    reader.onerror=reject;
+    reader.readAsDataURL(blob);
+  });
+}
+
+let aiTargetDish=null,aiFromModalMode=false,aiVariants=[],aiSelectedIdx=-1;
+
+function aiFromDishModal(){
+  const catId=+$('dCat').value||cur;
+  const refs=getCatRefs(catId);
+  if(!refs.length){
+    toast('يرجى رفع صورة مرجعية واحدة على الأقل للقسم أولاً من زر "صور المرجع AI"','warning');
+    return;
+  }
+  if(!img){
+    toast('ارفع صورة الطبق أولاً ليتم توحيدها حسب المرجع','warning');
+    return;
+  }
+  aiFromModalMode=true;
+  aiTargetDish={
+    id:$('dId').value?+$('dId').value:null,
+    name:$('dName').value.trim()||'طبق جديد',
+    category_id:catId,
+    image_url:img
+  };
+  launchAiStudio();
+}
+
+function openAiDishStudio(dishId){
+  if(!can('edit'))return;
+  const d=dishes.find(x=>x.id===dishId);
+  if(!d)return;
+  const refs=getCatRefs(d.category_id);
+  if(!refs.length){
+    toast('يرجى رفع صورة مرجعية واحدة على الأقل لهذا القسم أولاً','warning');
+    openRefModal();
+    return;
+  }
+  if(!d.image_url){
+    toast('هذا الطبق لا يحتوي على صورة مرفوعة بعد. أضف صورة للطبق أولاً.','warning');
+    openDish(d.id);
+    return;
+  }
+  aiFromModalMode=false;
+  aiTargetDish=d;
+  launchAiStudio();
+}
+
+function launchAiStudio(){
+  const refs=getCatRefs(aiTargetDish.category_id);
+  $('aiModalTitle').textContent=`توحيد صورة: ${aiTargetDish.name}`;
+  $('aiDishName').textContent=aiTargetDish.name;
+  $('aiOrigImg').src=aiTargetDish.image_url;
+  $('aiRefsPreview').innerHTML=refs.map((u,i)=>`<div class="relative shrink-0"><img src="${esc(u)}" class="w-16 h-12 rounded-lg object-cover border border-indigo-300 bg-white"><span class="absolute bottom-0.5 right-0.5 px-1 rounded bg-indigo-700/85 text-white text-[9px] font-bold">مرجع ${i+1}</span></div>`).join('');
+  modal('aiDishModal',true);
+  runAiGeneration();
+}
+
+/* المرحلة 1: استخدام gemini-2.5-flash (مجاني 100%) لاستخراج برومبت هندسي دقيق يطابق المرجع */
+async function analyzeStyleAndFoodWithGemini(dishPart,refParts,dishName){
+  const sysPrompt=`You are an expert commercial food photography art director.
+Analyze the REFERENCE PHOTO(S) and the TARGET DISH PHOTO ("${dishName}").
+Write a single, highly detailed English image-generation prompt (max 110 words) that recreates the EXACT food from the TARGET DISH PHOTO placed inside the EXACT visual environment of the REFERENCE PHOTO(S).
+
+Your prompt MUST explicitly specify:
+1. Exact plate/bowl/container shape, rim style, and material from the reference.
+2. Exact plate/bowl color and finish from the reference.
+3. Exact tabletop/surface texture, material, and color from the reference.
+4. Exact camera angle (e.g., 45-degree angle or flat-lay top-down), studio lighting mood, shadows, and focal depth from the reference.
+5. Exact food items, colors, garnish, and plating arrangement from the TARGET DISH PHOTO ("${dishName}").
+
+Return ONLY the English prompt text with no markdown, no quotes, and no explanations.`;
+
+  const parts=[
+    {text:sysPrompt},
+    {text:'REFERENCE PHOTO(S):'},
+    ...refParts,
+    {text:'TARGET DISH PHOTO:'},
+    dishPart
+  ];
+
+  const endpoint=`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`;
+  const res=await fetch(endpoint,{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({contents:[{role:'user',parts}]})
+  });
+  const data=await res.json();
+  if(!res.ok){
+    throw new Error(data?.error?.message||`HTTP ${res.status}`);
+  }
+  const text=data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+  if(!text)throw new Error('لم يتمكن Gemini من تحليل الصورة');
+  return text;
+}
+
+/* المرحلة 2: توليد الصورة مجاناً عبر Pollinations و تحويلها لـ DataURL */
+async function fetchFreeGeneratedImage(prompt,seed){
+  const cleanPrompt=prompt.replace(/[\r\n]+/g,' ').slice(0,850);
+  const url=`https://image.pollinations.ai/prompt/${encodeURIComponent(cleanPrompt)}?width=800&height=600&seed=${seed}&nologo=true&model=flux`;
+  const res=await fetch(url);
+  if(!res.ok)throw new Error('تعذر توليد الصورة من الخادم المجاني');
+  const blob=await res.blob();
+  return new Promise((resolve,reject)=>{
+    const reader=new FileReader();
+    reader.onloadend=()=>resolve(reader.result);
+    reader.onerror=reject;
+    reader.readAsDataURL(blob);
+  });
+}
+
+async function runAiGeneration(){
+  aiVariants=[];
+  aiSelectedIdx=-1;
+  $('aiApplyBtn').disabled=true;
+  $('aiErrBox').classList.add('hidden');
+  $('aiResultsBox').classList.add('hidden');
+  $('aiLoadingBox').classList.remove('hidden');
+  $('aiLoadStepTitle').textContent='المرحلة 1/2: تحليل صور المرجع والطبق عبر Gemini...';
+  $('aiLoadStepDesc').textContent='يتم الآن استخراج شكل الإناء ولونه، خامة الطاولة، زاوية التصوير والإضاءة ومطابقتها مع مكونات الطبق...';
+  ic();
+
+  try{
+    const refs=getCatRefs(aiTargetDish.category_id);
+    const [dishPart,...refParts]=await Promise.all([
+      urlToInlineData(aiTargetDish.image_url),
+      ...refs.map(u=>urlToInlineData(u))
+    ]);
+
+    const unifiedPrompt=await analyzeStyleAndFoodWithGemini(dishPart,refParts,aiTargetDish.name);
+
+    $('aiLoadStepTitle').textContent='المرحلة 2/2: رسم وتوليد نموذجين مطابقين للهوية...';
+    $('aiLoadStepDesc').textContent='يتم الآن إنشاء صورتين عاليتي الدقة بنفس الإناء والطاولة والإضاءة الخاصة بالقسم...';
+
+    const baseSeed=Math.floor(Math.random()*900000)+10000;
+    const [v1,v2]=await Promise.all([
+      fetchFreeGeneratedImage(unifiedPrompt+', commercial studio food photography, 8k',baseSeed),
+      fetchFreeGeneratedImage(unifiedPrompt+', appetizing gourmet plating, natural soft shadows, 8k',baseSeed+77)
+    ]);
+
+    aiVariants=[v1,v2];
+    $('aiLoadingBox').classList.add('hidden');
+    $('aiResultsBox').classList.remove('hidden');
+    renderAiVariants();
+  }catch(err){
+    console.error('AI Generation Error:',err);
+    $('aiLoadingBox').classList.add('hidden');
+    $('aiErrText').textContent='تعذر توليد الصور: '+(err.message||'تحقق من اتصال الإنترنت ثم أعد المحاولة');
+    $('aiErrBox').classList.remove('hidden');
+  }
+  ic();
+}
+
+function renderAiVariants(){
+  $('aiVariantsGrid').innerHTML=aiVariants.map((src,idx)=>{
+    const sel=aiSelectedIdx===idx;
+    return `<div onclick="selectAiVariant(${idx})" class="cursor-pointer rounded-3xl overflow-hidden border-2 transition ${sel?'border-grass-600 ring-4 ring-grass-500/20 bg-grass-50/40':'border-grass-200 hover:border-indigo-400 bg-white'}">
+      <div class="relative aspect-[4/3] bg-grass-50">
+        <img src="${src}" class="w-full h-full object-cover" alt="نموذج ${idx+1}">
+        <span class="absolute top-2.5 right-2.5 px-2.5 py-1 rounded-xl text-xs font-black shadow ${sel?'gg text-white':'bg-white/95 text-grass-900'}">النموذج ${idx+1}</span>
+        ${sel?'<span class="absolute top-2.5 left-2.5 w-7 h-7 rounded-full gg text-white flex items-center justify-center shadow"><i data-lucide="check" class="w-4 h-4"></i></span>':''}
+      </div>
+      <div class="p-3 flex items-center justify-between">
+        <span class="text-xs font-black ${sel?'text-grass-800':'text-grass-700'}">${sel?'تم اختيار هذا النموذج':'انقر لاختيار هذا النموذج'}</span>
+        <span class="text-[11px] font-bold text-indigo-600">مطابق للمرجع</span>
+      </div>
+    </div>`;
+  }).join('');
+  ic();
+}
+
+function selectAiVariant(idx){
+  aiSelectedIdx=idx;
+  $('aiApplyBtn').disabled=false;
+  renderAiVariants();
+}
+
+async function applySelectedAiVariant(){
+  if(aiSelectedIdx<0||!aiVariants[aiSelectedIdx]||!aiTargetDish)return;
+  const btn=$('aiApplyBtn');
+  btn.disabled=true;
+  toast('جارٍ حفظ الصورة الموحدة ورفعها إلى Supabase...','info');
+
+  try{
+    const dataUrl=aiVariants[aiSelectedIdx];
+    const publicUrl=await new Promise(resolve=>{
+      const im=new Image();
+      im.onload=()=>{
+        const k=Math.min(1,800/Math.max(im.width,im.height));
+        const cv=document.createElement('canvas');
+        cv.width=im.width*k;cv.height=im.height*k;
+        cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);
+        cv.toBlob(async b=>{
+          const p=`ai_${Date.now()}.webp`;
+          const {error}=await sb.storage.from('menu-images').upload(p,b,{contentType:'image/webp'});
+          resolve(error?null:sb.storage.from('menu-images').getPublicUrl(p).data.publicUrl);
+        },'image/webp',.88);
+      };
+      im.onerror=()=>resolve(null);
+      im.src=dataUrl;
+    });
+
+    if(!publicUrl){
+      btn.disabled=false;
+      return toast('تعذر رفع الصورة المولدة إلى التخزين','error');
+    }
+
+    if(aiFromModalMode){
+      setImg(publicUrl);
+      modal('aiDishModal',false);
+      toast('تم تطبيق الصورة الموحدة! اضغط "حفظ الطبق" لتأكيدها.');
+    }else{
+      const {error}=await sb.from('menu_items').update({image_url:publicUrl}).eq('id',aiTargetDish.id);
+      if(error){
+        btn.disabled=false;
+        return toast('تعذر تحديث صورة الطبق في قاعدة البيانات','error');
+      }
+      modal('aiDishModal',false);
+      await load();
+      toast(`تم توحيد وحفظ صورة "${aiTargetDish.name}" بنجاح!`);
+    }
+  }catch(e){
+    btn.disabled=false;
+    toast('حدث خطأ أثناء حفظ الصورة','error');
+  }
+}
 
 /* ===== المسودة: تعديل أطباق القسم دفعة واحدة ===== */
 let draftMode=false,draftCat=null,draft={},draftState='idle',draftTimer=null,draftErr='',draftSaved='',draftQ=Promise.resolve();
@@ -471,15 +890,15 @@ function dToggle(id){const d=dBase(id);dEdit(id,'is_available',!dVal(d,'is_avail
 function dRevert(id){delete draft[id];const r=$('dr_'+id);if(r)r.outerHTML=dRow(dBase(id));ic();dInfo();dSchedule()}
 function compressUpload(f){return new Promise(res=>{const im=new Image();
   im.onload=()=>{const k=Math.min(1,800/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=im.width*k;cv.height=im.height*k;cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);
-    cv.toBlob(async b=>{const p=`${Date.now()}.webp`,{error}=await sb.storage.from('menu-images').upload(p,b,{contentType:'image/webp'});
-      res(error?null:sb.storage.from('menu-images').getPublicUrl(p).data.publicUrl)},'image/webp',.8)};
+    cv.toBlob(async b=>{const p=`${Date.now()}_${Math.random().toString(36).slice(2,6)}.webp`,{error}=await sb.storage.from('menu-images').upload(p,b,{contentType:'image/webp'});
+      res(error?null:sb.storage.from('menu-images').getPublicUrl(p).data.publicUrl)},'image/webp',.82)};
   im.onerror=()=>res(null);im.src=URL.createObjectURL(f)})}
 async function dUpImg(e,id){const f=e.target.files[0];e.target.value='';if(!f)return;
   toast('جارٍ رفع الصورة...','info');
   const url=await compressUpload(f);if(!url)return toast('تعذر رفع الصورة','error');
   dEdit(id,'image_url',url);const im=$('di_'+id);if(im)im.src=url;toast('تمت إضافة الصورة إلى المسودة')}
 
-/* الحفظ التلقائي (متسلسل لتفادي تداخل الطلبات) */
+/* الحفظ التلقائي */
 function dSchedule(){clearTimeout(draftTimer);draftState='saving';dInfo();draftTimer=setTimeout(()=>{draftTimer=null;saveDraft()},700)}
 function saveDraft(){
   const cat=draftCat,ch=JSON.parse(JSON.stringify(draft));
