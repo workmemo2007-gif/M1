@@ -681,6 +681,7 @@ function renderPreview(){
 }
 /* ===== توحيد صور الأطباق بالذكاء الاصطناعي (Pollinations.ai) ===== */
 const AI_PROMPT="Place the exact food from the target dish image onto the exact plate/bowl shape and color, table surface, background, lighting, and camera angle shown in the reference images. Strictly preserve every single food ingredient, portion size, arrangement, and texture from the original dish without adding, removing, or inventing any food item.";
+const AI_DEFAULT_KEY='pk_qhaGAIiBTb35U2Pf'; // مفتاح نشر عام (pk_) — يتقدم عليه أي مفتاح يُلصق من إعدادات اللوحة
 const AI_BUCKET='menu-images',AI_MAX_REFS=4,AI_ENDPOINT='https://gen.pollinations.ai/image/';
 const aiLS={get:(k,d='')=>{try{return localStorage.getItem(k)||d}catch(_){return d}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(_){}}};
 const aiErr=e=>{const c=e?.code||'',m=e?.message||'';
@@ -702,7 +703,7 @@ async function aiOpenRefs(){
   if(!can('edit')||cur===null)return;
   aiCat=cur;aiRefs=[];const c=cats.find(x=>x.id===cur);
   $('aiRefTitle').textContent='مراجع الذكاء الاصطناعي — '+c.name;
-  $('aiKey').value=aiLS.get('ai_pk');$('aiModel').value=aiLS.get('ai_model','kontext');
+  $('aiKey').value=aiLS.get('ai_pk',AI_DEFAULT_KEY);$('aiModel').value=aiLS.get('ai_model','kontext');
   aiRenderRefs(true);modal('aiRefModal',true);await aiLoadRefs();
 }
 async function aiLoadRefs(){
@@ -770,7 +771,7 @@ function aiBtns(){
 async function aiGen(dishUrl,refUrls,seed){
   const p=new URLSearchParams();p.set('model',aiLS.get('ai_model','kontext'));
   [dishUrl,...refUrls].forEach(u=>p.append('image',u));p.set('seed',seed);
-  const k=aiLS.get('ai_pk');if(k)p.set('key',k);
+  const k=aiLS.get('ai_pk',AI_DEFAULT_KEY);if(k)p.set('key',k);
   const ac=new AbortController(),t=setTimeout(()=>ac.abort(),150000);
   try{
     const r=await fetch(`${AI_ENDPOINT}${encodeURIComponent(AI_PROMPT)}?${p}`,{signal:ac.signal});
